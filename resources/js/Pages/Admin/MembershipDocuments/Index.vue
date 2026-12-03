@@ -88,7 +88,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer));
                                 <p class="font-semibold text-slate-900">{{ document.user.name }}</p>
                                 <p class="mt-0.5 break-all text-xs text-slate-500 sm:text-sm">{{ document.user.email }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-3.5 text-slate-700 sm:px-6">{{ document.type === 'certificate' ? 'Sertifikat' : 'Kartu Anggota' }}</td>
+                            <td class="whitespace-nowrap px-4 py-3.5 text-slate-700 sm:px-6">{{ document.type === 'certificate' ? `Sertifikat ${document.snapshot?.account_type === 'institution' ? 'Lembaga' : 'Individu'}` : 'Kartu Anggota' }}</td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-slate-600 sm:px-6">{{ formatDateTime(document.issued_at) }}</td>
                             <td class="px-4 py-3.5 sm:px-6">
                                 <div class="flex justify-end gap-3 whitespace-nowrap">

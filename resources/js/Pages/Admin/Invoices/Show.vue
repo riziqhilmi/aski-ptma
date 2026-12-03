@@ -18,9 +18,12 @@ const verifiedPayment = () => props.invoice.payments?.find((payment) => payment.
 
             <section class="card mt-6 p-5 sm:p-8 lg:p-10" aria-labelledby="invoice-title">
                 <header class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
-                    <div>
+                        <div class="flex min-w-0 items-center gap-4">
+                            <img src="/images/logo-aski.png" alt="Logo ASKI-PTMA" class="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14">
+                            <div>
                         <p class="text-sm font-semibold tracking-wide text-aski-700">INVOICE</p>
                         <h2 id="invoice-title" class="mt-1 text-2xl font-bold text-aski-900">Tagihan Keanggotaan ASKI-PTMA</h2>
+                            </div>
                     </div>
                     <StatusBadge :status="invoice.status" :label="statusLabels[invoice.status]" />
                 </header>

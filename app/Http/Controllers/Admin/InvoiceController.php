@@ -9,6 +9,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\PaymentSetting;
+use App\Services\InvoiceQrCode;
 
 class InvoiceController extends Controller
 {
@@ -39,7 +40,13 @@ class InvoiceController extends Controller
     {
         $this->authorize('view', $invoice);
         $invoice->load(['user', 'payments', 'application']);
-        return Pdf::loadView('pdf.invoice', ['invoice' => $invoice, 'setting' => PaymentSetting::current(), 'title' => 'INVOICE TAGIHAN'])->download($invoice->number.'.pdf');
+        $qrCodePath = app(InvoiceQrCode::class)->temporaryPngPath($invoice->public_url);
+
+        try {
+            return Pdf::loadView('pdf.invoice', ['invoice' => $invoice, 'setting' => PaymentSetting::current(), 'qrCodePath' => $qrCodePath, 'title' => 'INVOICE TAGIHAN'])->download($invoice->number.'.pdf');
+        } finally {
+            @unlink($qrCodePath);
+        }
     }
 
     public function view(Invoice $invoice): Response

@@ -36,7 +36,10 @@
         .detail-list td { width: auto; padding: 6px 4px; border-bottom: 1px solid #e2e8f0; }
         .detail-list td:first-child { color: #64748b; }
         .notice { margin-top: 8px; padding: 10px; background: #fffbeb; color: #78350f; }
-        .footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 9px; }
+        .verification { position: fixed; left: 0; bottom: 110px; width: 220px; text-align: left; }
+        .verification img { display: block; width: 132px; height: 132px; }
+        .verification p { width: 190px; margin-top: 6px; color: #64748b; font-size: 9px; }
+        .footer { margin-top: 30px; padding: 12px 0 125px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 9px; }
     </style>
 </head>
 <body>
@@ -106,5 +109,10 @@
     </table>
 
     <footer class="footer">Dokumen ini diterbitkan oleh ASKI-PTMA. Nominal dan status mengikuti data tagihan pada sistem.</footer>
+
+    <section class="verification">
+        <img src="{{ $qrCodePath }}" alt="QR untuk memverifikasi invoice secara publik">
+        <p>Pindai untuk memverifikasi invoice secara publik</p>
+    </section>
 </body>
 </html>

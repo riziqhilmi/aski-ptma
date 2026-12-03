@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PublicOrganizationMemberPhotoController;
+use App\Http\Controllers\PublicInvoiceController;
 use App\Http\Controllers\PublicDirectoryController;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -70,6 +71,7 @@ Route::get('/data-hki', [PublicDirectoryController::class, 'intellectualProperti
 Route::get('/anggota', [PublicDirectoryController::class, 'members'])->name('public.members.index');
 Route::get('/data-hki', [PublicDirectoryController::class, 'intellectualProperties'])->name('public.intellectual-properties.index');
 Route::get('/data-hki/export', [PublicDirectoryController::class, 'exportIntellectualProperties'])->name('public.intellectual-properties.export');
+Route::get('/verifikasi-invoice/{token}', [PublicInvoiceController::class, 'show'])->where('token', '[a-f0-9]{64}')->name('public.invoices.show');
 
 Route::get('/dashboard', function () {
     return auth()->user()->role === 'admin'
