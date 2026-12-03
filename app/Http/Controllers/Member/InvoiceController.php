@@ -21,9 +21,18 @@ class InvoiceController extends Controller
         $qrCodePath = app(InvoiceQrCode::class)->temporaryPngPath($invoice->public_url);
 
         try {
-            return Pdf::loadView('pdf.invoice', ['invoice' => $invoice, 'setting' => PaymentSetting::current(), 'qrCodePath' => $qrCodePath, 'title' => 'INVOICE TAGIHAN'])->download($invoice->number.'.pdf');
+            $pdf = Pdf::loadView('pdf.invoice', ['invoice' => $invoice, 'setting' => PaymentSetting::current(), 'qrCodePath' => $qrCodePath, 'title' => 'INVOICE TAGIHAN']);
+            $contents = $pdf->output();
         } finally {
             @unlink($qrCodePath);
         }
+
+        return response()->streamDownload(
+            static function () use ($contents) {
+                echo $contents;
+            },
+            $invoice->number.'.pdf',
+            ['Content-Type' => 'application/pdf']
+        );
     }
 }
