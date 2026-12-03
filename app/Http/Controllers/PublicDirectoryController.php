@@ -113,7 +113,7 @@ class PublicDirectoryController extends Controller
             ->where('rights_holder', '!=', '')
             ->groupBy('rights_holder')
             ->orderByDesc('total')
-            ->limit(6)
+            ->limit(10)
             ->get()
             ->map(fn ($row) => [
                 'name' => trim((string) $row->rights_holder),
@@ -150,42 +150,37 @@ class PublicDirectoryController extends Controller
 
     private function filteredIntellectualPropertyQuery(Request $request): Builder
     {
-        $type = $request->string('type')->toString();
-        $search = $request->string('search')->toString();
-        $year = $request->string('year')->toString();
-        $sort = $request->string('sort', 'latest')->toString();
+        $type =$request->string('type')->toString();
+        $search =$request->string('search')->toString();
+        $year =$request->string('year')->toString();
+        $sort =$request->string('sort', 'latest')->toString();
 
         return IntellectualProperty::query()
             ->with('user.memberProfile')
-            ->when($type !== '', fn (Builder $query) => $query->where('ip_type', $type))
-            ->when($year !== '', function (Builder $query) use ($year) {
-                $query->where(function (Builder $nested) use ($year) {
-                    $nested->whereYear('application_date', $year)
-                        ->orWhere(function (Builder $fallback) use ($year) {
-                            $fallback->whereNull('application_date')
+            ->when($type !== '', fn (Builder$query) => $query->where('ip_type',$type))
+            ->when($year !== '', function (Builder$query) use ($year) {$query->where(function (Builder $nested) use ($year) {
+                    $nested->whereYear('application_date',$year)
+                        ->orWhere(function (Builder $fallback) use ($year) {$fallback->whereNull('application_date')
                                 ->whereYear('created_at', $year);
                         });
                 });
             })
-            ->when($search !== '', function (Builder $query) use ($search) {
-                $query->where(function (Builder $nested) use ($search) {
-                    $nested->where('title', 'like', '%'.$search.'%')
+            ->when($search !== '', function (Builder$query) use ($search) {$query->where(function (Builder $nested) use ($search) {
+                    $nested->where('title', 'like', '\%'.$search.'%')
                         ->orWhere('creator', 'like', '%'.$search.'%')
                         ->orWhere('rights_holder', 'like', '%'.$search.'%');
                 });
             })
-            ->when($sort === 'oldest', fn (Builder $query) => $query->oldest('application_date'))
-            ->when($sort === 'title', fn (Builder $query) => $query->orderBy('title'))
-            ->when(! in_array($sort, ['oldest', 'title'], true), fn (Builder $query) => $query->latest('application_date'));
+            ->when($sort === 'oldest', fn (Builder $query) =>$query->oldest('application_date'))
+            ->when($sort === 'title', fn (Builder $query) =>$query->orderBy('title'))
+            ->when(! in_array($sort, ['oldest', 'title'], true), fn (Builder $query) =>$query->latest('application_date'));
     }
 
     public function exportIntellectualProperties(Request $request): StreamedResponse
     {
-        $records = $this->filteredIntellectualPropertyQuery($request)->get();
-        $filename = 'rekap-hki-aski-ptma-' . now()->format('Y-m-d') . '.csv';
+        $records =$this->filteredIntellectualPropertyQuery($request)->get();$filename = 'rekap-hki-aski-ptma-' . now()->format('Y-m-d') . '.csv';
 
-        return response()->streamDownload(function () use ($records) {
-            $handle = fopen('php://output', 'w');
+        return response()->streamDownload(function () use ($records) {$handle = fopen('php://output', 'w');
 
             // UTF-8 BOM agar kolom otomatis rapi saat dibuka di Microsoft Excel
             fwrite($handle, "\xEF\xBB\xBF");
@@ -201,15 +196,12 @@ class PublicDirectoryController extends Controller
                 'Deskripsi',
             ]);
 
-            foreach ($records as $index => $item) {
+            foreach ($records as $index =>$item) {
                 fputcsv($handle, [
-                    $index + 1,
-                    $item->title,
-                    $item->ip_type,
-                    $item->creator ?? '-',
+                    $index + 1,$item->title,
+                    $item->ip_type,$item->creator ?? '-',
                     $item->rights_holder ?? '-',
-                    optional($item->application_date)->format('Y-m-d') ?? (string) $item->application_date,
-                    $item->user?->memberProfile?->institution_name ?? 'Anggota ASKI-PTMA',
+                    optional($item->application_date)->format('Y-m-d') ?? (string) $item->application_date,$item->user?->memberProfile?->institution_name ?? 'Anggota ASKI-PTMA',
                     $item->description ?? '-',
                 ]);
             }

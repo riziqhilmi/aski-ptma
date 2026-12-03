@@ -208,14 +208,46 @@ const yearlyChartSeries = computed(() => {
 });
 
 const getInitials = (name) => {
-    if (!name) return 'PT';
+    if (!name) return 'PTMA';
+    const knownAcronyms = {
+        'universitas muhammadiyah surakarta': 'UMS',
+        'universitas muhammadiyah makassar': 'UMM',
+        'universitas ahmad dahlan': 'UAD',
+        'universitas muhammadiyah mataram': 'UMMAT',
+        'universitas muhammadiyah purwokerto': 'UMP',
+        'universitas muhammadiyah sumatera utara': 'UMSU',
+        'universitas muhammadiyah yogyakarta': 'UMY',
+        'universitas muhammadiyah ponorogo': 'UMPO',
+        'universitas muhammadiyah malang': 'UMM',
+        'universitas muhammadiyah sidoarjo': 'UMSIDA',
+        'universitas muhammadiyah prof. dr. hamka': 'UHAMKA',
+    };
+
+    const normalized = name.toLowerCase().trim();
+    if (knownAcronyms[normalized]) {
+        return knownAcronyms[normalized];
+    }
+
+    const ignored = ['universitas', 'institut', 'sekolah', 'tinggi', 'prof', 'dr', 'dan', 'di'];
     const words = name
         .replace(/[^a-zA-Z0-9\s]/g, '')
         .split(/\s+/)
         .filter(Boolean);
-    if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-    return words
-        .slice(0, 3)
+
+    if (words.length === 1) return words[0].slice(0, 5).toUpperCase();
+
+    if (
+        words[0]?.toLowerCase() === 'universitas' &&
+        words[1]?.toLowerCase() === 'muhammadiyah' &&
+        words[2]
+    ) {
+        return `UM${words[2][0].toUpperCase()}`;
+    }
+
+    const meaningful = words.filter((w) => !ignored.includes(w.toLowerCase()));
+    const source = meaningful.length >= 2 ? meaningful : words;
+    return source
+        .slice(0, 4)
         .map((w) => w[0])
         .join('')
         .toUpperCase();
@@ -228,11 +260,10 @@ const topHoldersList = computed(() => {
     const totalAll = Math.max(props.summary?.total || raw.reduce((acc, item) => acc + item.total, 0), 1);
 
     return raw.map((item, idx) => {
-        // Hanya peringkat #1 yang penuh 100%; peringkat #2 dst. dibuat bertingkat di bawah 100% agar kontras
-        const rankScale = idx === 0 ? 100 : Math.max(84 - (idx - 1) * 6, 36);
+        const rankScale = idx === 0 ? 100 : Math.max(84 - (idx - 1) * 5, 34);
         const barPct = idx === 0
             ? 100
-            : Math.max(Math.round((item.total / maxVal) * rankScale), 16);
+            : Math.max(Math.round((item.total / maxVal) * rankScale), 18);
 
         return {
             ...item,
@@ -252,6 +283,24 @@ const podiumHolders = computed(() => ({
     second: topHoldersList.value[1] || null,
     third: topHoldersList.value[2] || null,
 }));
+
+// Pengapit Kiri (#4, #5, #6) & Pengapit Kanan (#7, #8, #9, #10)
+const leftFlankHolders = computed(() => topHoldersList.value.slice(3, 6));
+const rightFlankHolders = computed(() => topHoldersList.value.slice(6, 10));
+
+// Daftar Perbandingan 2 Kolom di Bawah (#1-#5 Kiri, #6-#10 Kanan)
+const leftColumnHolders = computed(() => topHoldersList.value.slice(0, 5));
+const rightColumnHolders = computed(() => topHoldersList.value.slice(5, 10));
+
+const flankBadgeColors = {
+    4: 'border-amber-300 bg-amber-100/80 text-amber-900',
+    5: 'border-aski-700 bg-aski-700 text-white',
+    6: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+    7: 'border-aski-800 bg-aski-800 text-white',
+    8: 'border-emerald-800 bg-emerald-800 text-white',
+    9: 'border-rose-700 bg-rose-700 text-white',
+    10: 'border-sky-800 bg-sky-800 text-white',
+};
 
 const getBadgeClasses = (ipType) => {
     const normalized = (ipType || '').toLowerCase();
@@ -427,8 +476,9 @@ const copyCitation = async (record) => {
 
                 <!-- ISI TAB ANALITIK -->
                 <div v-show="showAnalytics" class="p-5 sm:p-6">
-                    <!-- TAB 1: PERINGKAT INSTITUSI -->
+                    <!-- TAB 1: PERINGKAT INSTITUSI (TOP 10 VISUAL PODIUM + 2-COLUMN LEADERBOARD) -->
                     <div v-if="activeTab === 'holders'">
+                        <!-- HEADER JUDUL + BADGE TOP 10 -->
                         <div class="flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <div class="flex items-center gap-2">
@@ -445,244 +495,289 @@ const copyCitation = async (record) => {
                                     Klik podium atau baris institusi untuk menyaring direktori karya HKI milik institusi tersebut.
                                 </p>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 self-start rounded-full bg-aski-50 px-3 py-1 text-xs font-bold text-aski-800 sm:self-center">
-                                <span class="h-1.5 w-1.5 rounded-full bg-gold-500"></span>
+                            <span class="inline-flex items-center gap-1.5 self-start rounded-full bg-aski-700 px-3.5 py-1 text-xs font-bold text-white shadow-xs sm:self-center">
+                                <span class="h-1.5 w-1.5 rounded-full bg-gold-400"></span>
                                 Top {{ topHoldersList.length }} Institusi
                             </span>
                         </div>
 
-                        <div v-if="topHoldersList.length > 0" class="mt-6 grid items-stretch gap-8 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-slate-100">
-                            <!-- KIRI: PANGGUNG PODIUM TERBUKA -->
-                            <div class="flex flex-col justify-between lg:col-span-6 lg:pr-8">
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <span class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-gold-600">
-                                            Hall of Fame • PTMA
-                                        </span>
-                                        <p class="mt-0.5 text-xs text-slate-500">
-                                            3 Pemegang Hak dengan Capaian Tertinggi
-                                        </p>
+                        <div v-if="topHoldersList.length > 0" class="mt-6 space-y-6">
+                            <!-- BAGIAN ATAS: SHOWCASE VISUAL 10 PERINGKAT (#4-#6 KIRI | PODIUM #2-#1-#3 TENGAH | #7-#10 KANAN) -->
+                            <div class="overflow-x-auto pb-2">
+                                <div class="mx-auto grid min-w-[880px] grid-cols-12 items-end gap-3 pt-4">
+                                    <!-- PENGAPIT KIRI: PERINGKAT #4, #5, #6 (3 KOLOM) -->
+                                    <div class="col-span-3 grid grid-cols-3 items-end gap-2 pb-2">
+                                        <button
+                                            v-for="holder in leftFlankHolders"
+                                            :key="`flank-left-${holder.rank}`"
+                                            type="button"
+                                            class="group flex flex-col items-center rounded-xl p-1.5 text-center transition hover:bg-slate-50 focus:outline-none"
+                                            :title="`${holder.name} (${holder.total} HKI)`"
+                                            @click="filterByHolder(holder.name)"
+                                        >
+                                            <div
+                                                class="flex h-12 w-12 items-center justify-center rounded-full border-2 text-xs font-extrabold tracking-tight shadow-xs transition group-hover:scale-105 sm:h-14 sm:w-14"
+                                                :class="[
+                                                    flankBadgeColors[holder.rank] || 'border-slate-300 bg-slate-100 text-slate-800',
+                                                    holder.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''
+                                                ]"
+                                            >
+                                                {{ holder.initials }}
+                                            </div>
+                                            <p class="mt-2 line-clamp-1 w-full text-[11px] font-extrabold text-aski-900 group-hover:text-aski-700">
+                                                #{{ holder.rank }} {{ holder.initials }}
+                                            </p>
+                                            <span
+                                                class="mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition"
+                                                :class="holder.isActive
+                                                    ? 'bg-aski-700 text-white'
+                                                    : 'bg-aski-900 text-white'"
+                                            >
+                                                {{ holder.total }} HKI
+                                            </span>
+                                        </button>
                                     </div>
-                                    <span class="text-[11px] font-medium text-slate-400">
-                                        Klik untuk filter
-                                    </span>
-                                </div>
 
-                                <!-- SUSUNAN PODIUM BERTINGKAT (#2 KIRI, #1 TENGAH, #3 KANAN) -->
-                                <div class="mt-6 grid grid-cols-3 items-end gap-3 pt-2 sm:gap-4">
-                                    <!-- JUARA 2 (PERAK - KIRI) -->
-                                    <button
-                                        v-if="podiumHolders.second"
-                                        type="button"
-                                        class="group flex flex-col items-center text-center focus:outline-none"
-                                        :title="podiumHolders.second.name"
-                                        @click="filterByHolder(podiumHolders.second.name)"
-                                    >
-                                        <div
-                                            class="relative flex h-12 w-12 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-xs font-extrabold tracking-wider text-slate-700 transition group-hover:scale-105"
-                                            :class="podiumHolders.second.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''"
+                                    <!-- TENGAH: PODIUM UTAMA TOP 3 (#2, #1, #3) (5 KOLOM) -->
+                                    <div class="col-span-5 grid grid-cols-3 items-end gap-2 px-1">
+                                        <!-- JUARA 2 (KIRI) -->
+                                        <button
+                                            v-if="podiumHolders.second"
+                                            type="button"
+                                            class="group flex flex-col items-center text-center focus:outline-none"
+                                            :title="podiumHolders.second.name"
+                                            @click="filterByHolder(podiumHolders.second.name)"
                                         >
-                                            {{ podiumHolders.second.initials }}
-                                            <span class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-600 text-[10px] font-black text-white">
-                                                2
+                                            <div
+                                                class="flex h-12 w-12 items-center justify-center rounded-full border-2 border-slate-400 bg-white text-xs font-extrabold tracking-wider text-slate-700 shadow-xs transition group-hover:scale-105"
+                                                :class="podiumHolders.second.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''"
+                                            >
+                                                {{ podiumHolders.second.initials }}
+                                            </div>
+                                            <p class="mt-2 line-clamp-2 min-h-[2.1rem] text-[11px] font-bold leading-tight text-aski-900 group-hover:text-aski-700">
+                                                {{ podiumHolders.second.name }}
+                                            </p>
+                                            <span
+                                                class="mt-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition"
+                                                :class="podiumHolders.second.isActive
+                                                    ? 'bg-aski-700 text-white'
+                                                    : 'bg-aski-900 text-white'"
+                                            >
+                                                {{ podiumHolders.second.total }} HKI
                                             </span>
-                                        </div>
-                                        <p class="mt-2.5 line-clamp-2 min-h-[2.25rem] text-[11px] font-bold leading-snug text-aski-900 group-hover:text-aski-700 sm:text-xs">
-                                            {{ podiumHolders.second.name }}
-                                        </p>
-                                        <span
-                                            class="mt-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition"
-                                            :class="podiumHolders.second.isActive
-                                                ? 'bg-aski-700 text-white'
-                                                : 'bg-slate-100 text-slate-700'"
-                                        >
-                                            {{ podiumHolders.second.total }} HKI
-                                        </span>
-                                        <div
-                                            class="mt-3 flex w-full flex-col items-center justify-center rounded-t-2xl border-x border-t-2 border-slate-300 bg-gradient-to-b from-slate-200/80 to-slate-100/40 transition-all duration-700 group-hover:from-slate-200"
-                                            :style="{ height: chartReady ? '100px' : '24px' }"
-                                        >
-                                            <span class="text-2xl font-black text-slate-700">2</span>
-                                            <span class="text-[9px] font-bold uppercase tracking-widest text-slate-500">Perak</span>
-                                        </div>
-                                    </button>
-                                    <div v-else></div>
+                                            <div
+                                                class="mt-2.5 flex w-full items-center justify-center rounded-t-xl border-x border-t-2 border-sky-300 bg-gradient-to-b from-sky-600 to-sky-800 text-white shadow-sm transition-all duration-700 group-hover:brightness-105"
+                                                :style="{ height: chartReady ? '86px' : '24px' }"
+                                            >
+                                                <span class="text-2xl font-black leading-none">2</span>
+                                            </div>
+                                        </button>
+                                        <div v-else></div>
 
-                                    <!-- JUARA 1 (EMAS - TENGAH TERTINGGI) -->
-                                    <button
-                                        v-if="podiumHolders.first"
-                                        type="button"
-                                        class="group flex flex-col items-center text-center focus:outline-none"
-                                        :title="podiumHolders.first.name"
-                                        @click="filterByHolder(podiumHolders.first.name)"
-                                    >
-                                        <svg class="mb-1.5 h-5 w-5 text-gold-500" viewBox="0 0 24 24" fill="currentColor">
-                                            <path d="M2.25 18.75a.75.75 0 0 0 .75.75h18a.75.75 0 0 0 .75-.75v-1.5a.75.75 0 0 0-.75-.75H3a.75.75 0 0 0-.75.75v1.5ZM3.47 6.97a.75.75 0 0 1 1.06 0L8.25 10.69l3.14-5.23a.75.75 0 0 1 1.22 0l3.14 5.23 3.72-3.72a.75.75 0 0 1 1.27.64l-1.2 7.2a.75.75 0 0 1-.74.63H5.2a.75.75 0 0 1-.74-.63l-1.2-7.2a.75.75 0 0 1 .21-.64Z" />
-                                        </svg>
-                                        <div
-                                            class="relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-gold-400 bg-gradient-to-br from-gold-400 to-gold-500 text-xs font-black tracking-wider text-aski-900 shadow-sm transition group-hover:scale-105"
-                                            :class="podiumHolders.first.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''"
+                                        <!-- JUARA 1 (TENGAH TERTINGGI) -->
+                                        <button
+                                            v-if="podiumHolders.first"
+                                            type="button"
+                                            class="group flex flex-col items-center text-center focus:outline-none"
+                                            :title="podiumHolders.first.name"
+                                            @click="filterByHolder(podiumHolders.first.name)"
                                         >
-                                            {{ podiumHolders.first.initials }}
-                                            <span class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-aski-900 text-[10px] font-black text-gold-400 ring-2 ring-white">
-                                                1
+                                            <svg class="mb-1 h-5 w-5 text-gold-500" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M2.25 18.75a.75.75 0 0 0 .75.75h18a.75.75 0 0 0 .75-.75v-1.5a.75.75 0 0 0-.75-.75H3a.75.75 0 0 0-.75.75v1.5ZM3.47 6.97a.75.75 0 0 1 1.06 0L8.25 10.69l3.14-5.23a.75.75 0 0 1 1.22 0l3.14 5.23 3.72-3.72a.75.75 0 0 1 1.27.64l-1.2 7.2a.75.75 0 0 1-.74.63H5.2a.75.75 0 0 1-.74-.63l-1.2-7.2a.75.75 0 0 1 .21-.64Z" />
+                                            </svg>
+                                            <div
+                                                class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-gold-400 bg-white text-xs font-black tracking-wider text-aski-900 shadow-sm transition group-hover:scale-105"
+                                                :class="podiumHolders.first.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''"
+                                            >
+                                                {{ podiumHolders.first.initials }}
+                                            </div>
+                                            <p class="mt-2 line-clamp-2 min-h-[2.2rem] text-xs font-extrabold leading-tight text-aski-900 group-hover:text-aski-700">
+                                                {{ podiumHolders.first.name }}
+                                            </p>
+                                            <span
+                                                class="mt-1 rounded-full px-2.5 py-0.5 text-[10px] font-black transition"
+                                                :class="podiumHolders.first.isActive
+                                                    ? 'bg-aski-700 text-white'
+                                                    : 'bg-aski-900 text-gold-400'"
+                                            >
+                                                {{ podiumHolders.first.total }} HKI
                                             </span>
-                                        </div>
-                                        <p class="mt-2.5 line-clamp-2 min-h-[2.4rem] text-xs font-extrabold leading-snug text-aski-900 group-hover:text-aski-700 sm:text-[13px]">
-                                            {{ podiumHolders.first.name }}
-                                        </p>
-                                        <span
-                                            class="mt-1.5 rounded-full px-3 py-0.5 text-[11px] font-black transition"
-                                            :class="podiumHolders.first.isActive
-                                                ? 'bg-aski-700 text-white'
-                                                : 'bg-gold-400 text-aski-900'"
-                                        >
-                                            {{ podiumHolders.first.total }} HKI
-                                        </span>
-                                        <div
-                                            class="mt-3 flex w-full flex-col items-center justify-center rounded-t-2xl border-x border-t-2 border-gold-400 bg-gradient-to-b from-gold-400 via-gold-500 to-amber-500 text-aski-900 transition-all duration-700 group-hover:brightness-105"
-                                            :style="{ height: chartReady ? '140px' : '24px' }"
-                                        >
-                                            <span class="text-3xl font-black leading-none text-aski-900">1</span>
-                                            <span class="mt-1 rounded-full bg-aski-900/15 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest text-aski-900">
-                                                Teratas
-                                            </span>
-                                        </div>
-                                    </button>
+                                            <div
+                                                class="mt-2.5 flex w-full items-center justify-center rounded-t-xl border-x border-t-2 border-gold-300 bg-gradient-to-b from-gold-400 via-gold-500 to-amber-600 text-white shadow-md transition-all duration-700 group-hover:brightness-105"
+                                                :style="{ height: chartReady ? '118px' : '24px' }"
+                                            >
+                                                <span class="text-3xl font-black leading-none">1</span>
+                                            </div>
+                                        </button>
 
-                                    <!-- JUARA 3 (PERUNGGU - KANAN) -->
-                                    <button
-                                        v-if="podiumHolders.third"
-                                        type="button"
-                                        class="group flex flex-col items-center text-center focus:outline-none"
-                                        :title="podiumHolders.third.name"
-                                        @click="filterByHolder(podiumHolders.third.name)"
-                                    >
-                                        <div
-                                            class="relative flex h-12 w-12 items-center justify-center rounded-full border border-amber-300 bg-amber-50 text-xs font-extrabold tracking-wider text-amber-800 transition group-hover:scale-105"
-                                            :class="podiumHolders.third.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''"
+                                        <!-- JUARA 3 (KANAN) -->
+                                        <button
+                                            v-if="podiumHolders.third"
+                                            type="button"
+                                            class="group flex flex-col items-center text-center focus:outline-none"
+                                            :title="podiumHolders.third.name"
+                                            @click="filterByHolder(podiumHolders.third.name)"
                                         >
-                                            {{ podiumHolders.third.initials }}
-                                            <span class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-700 text-[10px] font-black text-white">
-                                                3
+                                            <div
+                                                class="flex h-12 w-12 items-center justify-center rounded-full border-2 border-amber-400 bg-white text-xs font-extrabold tracking-wider text-amber-800 shadow-xs transition group-hover:scale-105"
+                                                :class="podiumHolders.third.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''"
+                                            >
+                                                {{ podiumHolders.third.initials }}
+                                            </div>
+                                            <p class="mt-2 line-clamp-2 min-h-[2.1rem] text-[11px] font-bold leading-tight text-aski-900 group-hover:text-aski-700">
+                                                {{ podiumHolders.third.name }}
+                                            </p>
+                                            <span
+                                                class="mt-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition"
+                                                :class="podiumHolders.third.isActive
+                                                    ? 'bg-aski-700 text-white'
+                                                    : 'bg-aski-900 text-white'"
+                                            >
+                                                {{ podiumHolders.third.total }} HKI
                                             </span>
-                                        </div>
-                                        <p class="mt-2.5 line-clamp-2 min-h-[2.25rem] text-[11px] font-bold leading-snug text-aski-900 group-hover:text-aski-700 sm:text-xs">
-                                            {{ podiumHolders.third.name }}
-                                        </p>
-                                        <span
-                                            class="mt-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition"
-                                            :class="podiumHolders.third.isActive
-                                                ? 'bg-aski-700 text-white'
-                                                : 'bg-amber-100/80 text-amber-800'"
+                                            <div
+                                                class="mt-2.5 flex w-full items-center justify-center rounded-t-xl border-x border-t-2 border-amber-300 bg-gradient-to-b from-amber-600 to-amber-800 text-white shadow-sm transition-all duration-700 group-hover:brightness-105"
+                                                :style="{ height: chartReady ? '68px' : '24px' }"
+                                            >
+                                                <span class="text-2xl font-black leading-none">3</span>
+                                            </div>
+                                        </button>
+                                        <div v-else></div>
+                                    </div>
+
+                                    <!-- PENGAPIT KANAN: PERINGKAT #7, #8, #9, #10 (4 KOLOM) -->
+                                    <div class="col-span-4 grid grid-cols-4 items-end gap-1.5 pb-2">
+                                        <button
+                                            v-for="holder in rightFlankHolders"
+                                            :key="`flank-right-${holder.rank}`"
+                                            type="button"
+                                            class="group flex flex-col items-center rounded-xl p-1.5 text-center transition hover:bg-slate-50 focus:outline-none"
+                                            :title="`${holder.name} (${holder.total} HKI)`"
+                                            @click="filterByHolder(holder.name)"
                                         >
-                                            {{ podiumHolders.third.total }} HKI
-                                        </span>
-                                        <div
-                                            class="mt-3 flex w-full flex-col items-center justify-center rounded-t-2xl border-x border-t-2 border-amber-300 bg-gradient-to-b from-amber-200/80 to-amber-100/40 transition-all duration-700 group-hover:from-amber-200"
-                                            :style="{ height: chartReady ? '78px' : '24px' }"
-                                        >
-                                            <span class="text-2xl font-black text-amber-800">3</span>
-                                            <span class="text-[9px] font-bold uppercase tracking-widest text-amber-700">Perunggu</span>
-                                        </div>
-                                    </button>
-                                    <div v-else></div>
+                                            <div
+                                                class="flex h-12 w-12 items-center justify-center rounded-full border-2 text-[11px] font-extrabold tracking-tight shadow-xs transition group-hover:scale-105 sm:h-14 sm:w-14"
+                                                :class="[
+                                                    flankBadgeColors[holder.rank] || 'border-slate-300 bg-slate-100 text-slate-800',
+                                                    holder.isActive ? 'ring-2 ring-aski-700 ring-offset-2' : ''
+                                                ]"
+                                            >
+                                                {{ holder.initials }}
+                                            </div>
+                                            <p class="mt-2 line-clamp-1 w-full text-[11px] font-extrabold text-aski-900 group-hover:text-aski-700">
+                                                #{{ holder.rank }} {{ holder.initials }}
+                                            </p>
+                                            <span
+                                                class="mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition"
+                                                :class="holder.isActive
+                                                    ? 'bg-aski-700 text-white'
+                                                    : 'bg-aski-900 text-white'"
+                                            >
+                                                {{ holder.total }} HKI
+                                            </span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- KANAN: DAFTAR PERINGKAT DATAR DENGAN BATANG TEBAL (HANYA #1 YANG FULL 100%) -->
-                            <div class="flex flex-col justify-between lg:col-span-6 lg:pl-8">
-                                <div>
-                                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
-                                        <span class="text-xs font-extrabold uppercase tracking-wider text-aski-900">
-                                            Grafik Perbandingan &amp; Kontribusi
-                                        </span>
-                                        <div class="flex items-center gap-3 text-[11px] text-slate-500">
-                                            <span class="inline-flex items-center gap-1.5 font-medium">
-                                                <span class="h-2.5 w-2.5 rounded-full bg-gold-500"></span>
-                                                Peringkat #1
-                                            </span>
-                                            <span class="inline-flex items-center gap-1.5 font-medium">
-                                                <span class="h-2.5 w-2.5 rounded-full bg-aski-700"></span>
-                                                Peringkat Lainnya
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div class="divide-y divide-slate-100 border-y border-slate-100">
+                            <!-- BAGIAN BAWAH: LEADERBOARD 2 KOLOM (#1-#5 KIRI & #6-#10 KANAN) -->
+                            <div class="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
+                                <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
+                                    <!-- KOLOM KIRI (#1 - #5) -->
+                                    <div class="divide-y divide-slate-200/70">
                                         <button
-                                            v-for="holder in topHoldersList"
-                                            :key="holder.name"
+                                            v-for="holder in leftColumnHolders"
+                                            :key="`left-row-${holder.name}`"
                                             type="button"
-                                            class="group block w-full py-3.5 pr-3 text-left transition focus:outline-none"
+                                            class="group flex w-full items-center justify-between gap-3 py-3 text-left transition focus:outline-none"
                                             :class="holder.isActive
-                                                ? 'border-l-4 border-aski-700 bg-aski-100/75 pl-2'
-                                                : 'pl-3 hover:bg-slate-50/80'"
+                                                ? 'rounded-lg bg-aski-100/80 px-2.5 ring-1 ring-aski-600/30'
+                                                : 'px-1.5 hover:bg-white/80'"
                                             @click="filterByHolder(holder.name)"
                                         >
-                                            <div class="flex items-center justify-between gap-3 text-xs">
-                                                <div class="flex min-w-0 items-center gap-2.5">
-                                                    <span
-                                                        class="w-6 shrink-0 text-xs font-black tabular-nums"
-                                                        :class="[
-                                                            holder.isActive ? 'text-aski-800' : '',
-                                                            !holder.isActive && holder.rank === 1 ? 'text-gold-600' : '',
-                                                            !holder.isActive && holder.rank === 2 ? 'text-slate-600' : '',
-                                                            !holder.isActive && holder.rank === 3 ? 'text-amber-700' : '',
-                                                            !holder.isActive && holder.rank > 3 ? 'text-slate-400' : ''
-                                                        ]"
-                                                    >
-                                                        #{{ holder.rank }}
-                                                    </span>
-                                                    <span
-                                                        class="truncate transition"
-                                                        :class="holder.isActive
-                                                            ? 'font-extrabold text-aski-800'
-                                                            : 'font-bold text-aski-900 group-hover:text-aski-700'"
-                                                        :title="holder.name"
-                                                    >
-                                                        {{ holder.name }}
-                                                    </span>
-                                                </div>
-
-                                                <div class="flex shrink-0 items-center gap-2 tabular-nums">
-                                                    <span
-                                                        :class="holder.isActive
-                                                            ? 'font-black text-aski-800'
-                                                            : 'font-extrabold text-aski-900'"
-                                                    >
-                                                        {{ holder.total }} HKI
-                                                    </span>
-                                                    <span
-                                                        class="text-[11px]"
-                                                        :class="holder.isActive
-                                                            ? 'font-bold text-aski-700'
-                                                            : 'font-semibold text-slate-400'"
-                                                    >
-                                                        ({{ holder.sharePct }}%)
-                                                    </span>
-                                                </div>
+                                            <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                                                <span
+                                                    class="w-7 shrink-0 text-xs font-black tabular-nums"
+                                                    :class="holder.rank === 1 ? 'text-gold-600' : 'text-aski-900'"
+                                                >
+                                                    #{{ holder.rank }}
+                                                </span>
+                                                <span
+                                                    class="truncate text-xs sm:text-sm"
+                                                    :class="holder.isActive
+                                                        ? 'font-extrabold text-aski-800'
+                                                        : 'font-bold text-aski-900 group-hover:text-aski-700'"
+                                                    :title="holder.name"
+                                                >
+                                                    {{ holder.name }}
+                                                </span>
                                             </div>
 
-                                            <div class="mt-2.5 h-3.5 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200/80">
-                                                <div
-                                                    class="h-full rounded-full transition-all duration-700 ease-out"
-                                                    :class="holder.rank === 1
-                                                        ? 'bg-gradient-to-r from-gold-600 via-gold-500 to-gold-400'
-                                                        : holder.rank <= 3
-                                                            ? 'bg-gradient-to-r from-aski-900 to-aski-600'
-                                                            : 'bg-gradient-to-r from-aski-700 to-aski-500'"
-                                                    :style="{ width: chartReady ? `${holder.barPct}%` : '6%' }"
-                                                ></div>
+                                            <div class="flex shrink-0 items-center gap-3">
+                                                <div class="h-4 w-20 overflow-hidden rounded-md bg-slate-200/80 sm:w-24">
+                                                    <div
+                                                        class="h-full rounded-md transition-all duration-700 ease-out"
+                                                        :class="holder.rank === 1
+                                                            ? 'bg-gradient-to-r from-gold-600 to-gold-400'
+                                                            : 'bg-gradient-to-r from-aski-800 to-aski-600'"
+                                                        :style="{ width: chartReady ? `${holder.barPct}%` : '10%' }"
+                                                    ></div>
+                                                </div>
+                                                <div class="w-12 text-right tabular-nums leading-tight">
+                                                    <p class="text-[11px] font-extrabold text-aski-900">{{ holder.total }} HKI</p>
+                                                    <p class="text-[10px] font-semibold text-slate-500">{{ holder.sharePct }}%</p>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    </div>
+
+                                    <!-- KOLOM KANAN (#6 - #10) -->
+                                    <div v-if="rightColumnHolders.length > 0" class="divide-y divide-slate-200/70">
+                                        <button
+                                            v-for="holder in rightColumnHolders"
+                                            :key="`right-row-${holder.name}`"
+                                            type="button"
+                                            class="group flex w-full items-center justify-between gap-3 py-3 text-left transition focus:outline-none"
+                                            :class="holder.isActive
+                                                ? 'rounded-lg bg-aski-100/80 px-2.5 ring-1 ring-aski-600/30'
+                                                : 'px-1.5 hover:bg-white/80'"
+                                            @click="filterByHolder(holder.name)"
+                                        >
+                                            <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                                                <span class="w-7 shrink-0 text-xs font-black tabular-nums text-aski-900">
+                                                    #{{ holder.rank }}
+                                                </span>
+                                                <span
+                                                    class="truncate text-xs sm:text-sm"
+                                                    :class="holder.isActive
+                                                        ? 'font-extrabold text-aski-800'
+                                                        : 'font-bold text-aski-900 group-hover:text-aski-700'"
+                                                    :title="holder.name"
+                                                >
+                                                    {{ holder.name }}
+                                                </span>
+                                            </div>
+
+                                            <div class="flex shrink-0 items-center gap-3">
+                                                <div class="h-4 w-20 overflow-hidden rounded-md bg-slate-200/80 sm:w-24">
+                                                    <div
+                                                        class="h-full rounded-md bg-gradient-to-r from-aski-800 to-aski-600 transition-all duration-700 ease-out"
+                                                        :style="{ width: chartReady ? `${holder.barPct}%` : '10%' }"
+                                                    ></div>
+                                                </div>
+                                                <div class="w-12 text-right tabular-nums leading-tight">
+                                                    <p class="text-[11px] font-extrabold text-aski-900">{{ holder.total }} HKI</p>
+                                                    <p class="text-[10px] font-semibold text-slate-500">{{ holder.sharePct }}%</p>
+                                                </div>
                                             </div>
                                         </button>
                                     </div>
                                 </div>
-
-                                <p class="mt-4 text-right text-[11px] text-slate-400">
-                                    Persentase dihitung terhadap total {{ summary?.total ?? 0 }} HKI yang terpublikasi.
-                                </p>
                             </div>
+
+                            <p class="text-right text-[11px] text-slate-400">
+                                Persentase dihitung terhadap total {{ summary?.total ?? 0 }} HKI yang terpublikasi.
+                            </p>
                         </div>
 
                         <div v-else class="py-14 text-center text-sm text-slate-500">
@@ -690,7 +785,7 @@ const copyCitation = async (record) => {
                         </div>
                     </div>
 
-                    <!-- TAB 2: DISTRIBUSI BERDASARKAN JENIS HKI (TETAP DENGAN KARTU KOTAK) -->
+                    <!-- TAB 2: DISTRIBUSI BERDASARKAN JENIS HKI -->
                     <div v-else-if="activeTab === 'type'">
                         <div class="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
@@ -889,7 +984,7 @@ const copyCitation = async (record) => {
                                 </div>
                             </div>
 
-                            <!-- KANAN: RINGKASAN PROPORSI KATEGORI (KARTU KOTAK UTUH) -->
+                            <!-- KANAN: RINGKASAN PROPORSI KATEGORI -->
                             <div class="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/50 p-4 sm:p-5 lg:col-span-5">
                                 <div>
                                     <span class="text-xs font-extrabold uppercase tracking-wider text-aski-900">
@@ -960,7 +1055,7 @@ const copyCitation = async (record) => {
                         </div>
                     </div>
 
-                    <!-- TAB 3: TREN PENCATATAN PER TAHUN (TETAP DENGAN KARTU KOTAK) -->
+                    <!-- TAB 3: TREN PENCATATAN PER TAHUN -->
                     <div v-else-if="activeTab === 'year'">
                         <div class="border-b border-slate-100 pb-4">
                             <div class="flex items-center gap-2">
