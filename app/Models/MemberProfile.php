@@ -20,13 +20,23 @@ class MemberProfile extends Model
         'institution_name',
         'responsible_name',
         'responsible_position',
+        'avatar_path',
     ];
 
-    protected $appends = ['completion_status'];
+    protected $appends = ['completion_status', 'avatar_url'];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if (blank($this->avatar_path)) {
+            return null;
+        }
+
+        return '/storage/' . ltrim($this->avatar_path, '/');
     }
 
     public function isComplete(): bool

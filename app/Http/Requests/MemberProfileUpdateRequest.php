@@ -26,6 +26,17 @@ class MemberProfileUpdateRequest extends FormRequest
             'institution_name' => ['nullable', 'required_if:account_type,institution', 'string', 'max:255'],
             'responsible_name' => ['nullable', 'required_if:account_type,institution', 'string', 'max:255'],
             'responsible_position' => ['nullable', 'string', 'max:255'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'avatar.image' => 'File yang diunggah harus berupa gambar.',
+            'avatar.mimes' => 'Format foto/logo harus JPG, JPEG, PNG, atau WEBP.',
+            'avatar.max' => 'Ukuran foto/logo maksimal 2 MB.',
         ];
     }
 }

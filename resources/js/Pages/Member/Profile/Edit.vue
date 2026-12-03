@@ -1,10 +1,16 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import { computed, onUnmounted, ref } from 'vue';
 import MemberLayout from '@/Layouts/MemberLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 
 const props = defineProps({ user: Object, profile: Object });
+
+const fileInputRef = ref(null);
+const previewUrl = ref(null);
+
 const form = useForm({
+    _method: 'put',
     name: props.user.name,
     email: props.user.email,
     account_type: props.profile.account_type || '',
@@ -15,6 +21,61 @@ const form = useForm({
     institution_name: props.profile.institution_name || '',
     responsible_name: props.profile.responsible_name || '',
     responsible_position: props.profile.responsible_position || '',
+    avatar: null,
+    remove_avatar: false,
+});
+
+const displayedAvatarUrl = computed(() => {
+    if (previewUrl.value) return previewUrl.value;
+    if (form.remove_avatar) return null;
+    return props.profile.avatar_url || null;
+});
+
+const isInstitution = computed(() => form.account_type === 'institution');
+
+const userInitials = computed(() => {
+    const source = (isInstitution.value && form.institution_name ? form.institution_name : form.name) || 'M';
+    return source
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join('');
+});
+
+const triggerFilePicker = () => {
+    fileInputRef.value?.click();
+};
+
+const handleAvatarChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (previewUrl.value) {
+        URL.revokeObjectURL(previewUrl.value);
+    }
+
+    form.avatar = file;
+    form.remove_avatar = false;
+    previewUrl.value = URL.createObjectURL(file);
+};
+
+const removeAvatar = () => {
+    if (previewUrl.value) {
+        URL.revokeObjectURL(previewUrl.value);
+        previewUrl.value = null;
+    }
+    form.avatar = null;
+    form.remove_avatar = true;
+    if (fileInputRef.value) {
+        fileInputRef.value.value = '';
+    }
+};
+
+onUnmounted(() => {
+    if (previewUrl.value) {
+        URL.revokeObjectURL(previewUrl.value);
+    }
 });
 
 const submit = () => {
@@ -24,7 +85,22 @@ const submit = () => {
     } else if (form.sentra_status !== 'lembaga_lain') {
         form.sentra_institution_name = '';
     }
-    form.put(route('member.profile.update'));
+
+    form.post(route('member.profile.update'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            if (previewUrl.value) {
+                URL.revokeObjectURL(previewUrl.value);
+                previewUrl.value = null;
+            }
+            form.avatar = null;
+            form.remove_avatar = false;
+            if (fileInputRef.value) {
+                fileInputRef.value.value = '';
+            }
+        },
+    });
 };
 </script>
 
@@ -42,6 +118,71 @@ const submit = () => {
             </header>
 
             <form class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" @submit.prevent="submit">
+                <!-- BAGIAN FOTO PROFIL / LOGO INSTITUSI -->
+                <section class="border-b border-slate-100 p-5 sm:p-7" aria-labelledby="account-avatar-heading">
+                    <div class="mb-5">
+                        <h2 id="account-avatar-heading" class="text-base font-semibold text-aski-900">
+                            {{ isInstitution ? 'Logo Institusi / Perusahaan' : 'Foto Profil' }}
+                        </h2>
+                        <p class="mt-1 text-sm text-slate-500">
+                            {{ isInstitution
+                                ? 'Unggah logo resmi institusi atau perusahaan Anda untuk ditampilkan pada profil dan direktori anggota.'
+                                : 'Unggah foto profil pribadi atau logo perusahaan Anda (format JPG, PNG, atau WEBP, maksimal 2 MB).' }}
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+                        <div class="relative h-24 w-24 shrink-0 overflow-hidden border-2 border-slate-200 bg-aski-50 shadow-xs" :class="isInstitution ? 'rounded-2xl' : 'rounded-full'">
+                            <img
+                                v-if="displayedAvatarUrl"
+                                :src="displayedAvatarUrl"
+                                :alt="isInstitution ? 'Logo institusi' : 'Foto profil'"
+                                class="h-full w-full"
+                                :class="isInstitution ? 'bg-white object-contain p-2' : 'object-cover'"
+                            />
+                            <div v-else class="flex h-full w-full flex-col items-center justify-center text-aski-800">
+                                <span class="text-xl font-extrabold tracking-tight">{{ userInitials }}</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <input
+                                ref="fileInputRef"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="hidden"
+                                @change="handleAvatarChange"
+                            />
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button
+                                    type="button"
+                                    class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-aski-600/30 bg-aski-50 px-4 py-2 text-xs font-bold text-aski-800 transition hover:border-aski-700 hover:bg-aski-700 hover:text-white"
+                                    @click="triggerFilePicker"
+                                >
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                                    </svg>
+                                    <span>{{ displayedAvatarUrl ? (isInstitution ? 'Ganti Logo' : 'Ganti Foto') : (isInstitution ? 'Unggah Logo' : 'Unggah Foto') }}</span>
+                                </button>
+
+                                <button
+                                    v-if="displayedAvatarUrl"
+                                    type="button"
+                                    class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                                    @click="removeAvatar"
+                                >
+                                    Hapus
+                                </button>
+                            </div>
+                            <p class="text-xs text-slate-500">
+                                Rekomendasi rasio persegi (1:1), minimal 250×250 piksel. Klik <strong>Simpan profil</strong> setelah memilih gambar.
+                            </p>
+                            <p v-if="form.errors.avatar" class="text-xs font-medium text-red-600">{{ form.errors.avatar }}</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- INFORMASI AKUN -->
                 <section class="border-b border-slate-100 p-5 sm:p-7" aria-labelledby="account-identity-heading">
                     <div class="mb-5">
                         <h2 id="account-identity-heading" class="text-base font-semibold text-aski-900">Informasi akun</h2>
@@ -61,6 +202,7 @@ const submit = () => {
                     </div>
                 </section>
 
+                <!-- TIPE AKUN -->
                 <section class="border-b border-slate-100 p-5 sm:p-7" aria-labelledby="account-type-heading">
                     <div class="mb-4">
                         <h2 id="account-type-heading" class="text-base font-semibold text-aski-900">Tipe akun</h2>
@@ -98,7 +240,6 @@ const submit = () => {
                             <p v-if="form.errors.responsible_position" id="responsible-position-error" class="mt-1.5 text-xs text-red-600">{{ form.errors.responsible_position }}</p>
                         </div>
 
-                        <!-- Status Lembaga Sentra (di bawah Jabatan Penanggung Jawab) -->
                         <div>
                             <label for="sentra-status" class="block text-sm font-semibold text-slate-800">Status lembaga sentra <span class="text-red-600" aria-hidden="true">*</span></label>
                             <select id="sentra-status" v-model="form.sentra_status" required aria-required="true" :aria-invalid="Boolean(form.errors.sentra_status)" :aria-describedby="form.errors.sentra_status ? 'sentra-status-error' : undefined" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-aski-500 focus:ring-aski-500">
@@ -118,6 +259,7 @@ const submit = () => {
                     </div>
                 </section>
 
+                <!-- INFORMASI KONTAK -->
                 <section class="p-5 sm:p-7" aria-labelledby="account-contact-heading">
                     <div class="mb-5">
                         <h2 id="account-contact-heading" class="text-base font-semibold text-aski-900">Informasi kontak</h2>

@@ -7,6 +7,7 @@ use App\Http\Requests\MemberProfileUpdateRequest;
 use App\Models\MemberProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +29,7 @@ class MemberProfileController extends Controller
                 'institution_name',
                 'responsible_name',
                 'responsible_position',
+                'avatar_url',
                 'completion_status'
             ),
         ]);
@@ -55,6 +57,19 @@ class MemberProfileController extends Controller
                 'responsible_name',
                 'responsible_position'
             ));
+
+            if ($request->boolean('remove_avatar') && $profile->avatar_path) {
+                Storage::disk('public')->delete($profile->avatar_path);
+                $profile->avatar_path = null;
+            }
+
+            if ($request->hasFile('avatar')) {
+                if ($profile->avatar_path) {
+                    Storage::disk('public')->delete($profile->avatar_path);
+                }
+                $profile->avatar_path = $request->file('avatar')->store('avatars', 'public');
+            }
+
             $profile->save();
         });
 

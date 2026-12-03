@@ -4,6 +4,17 @@ import { computed, ref, watch } from 'vue';
 
 const page = usePage();
 const mobileNavOpen = ref(false);
+
+const userInitials = computed(() => {
+    const name = page.props.auth?.user?.name || 'M';
+    return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join('');
+});
+
 const navClass = (pattern) => [
     'flex min-h-10 items-center justify-between rounded-lg border-l-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400',
     route().current(pattern)
@@ -78,7 +89,27 @@ const sectionButtonClass = 'flex min-h-10 w-full items-center justify-between ro
             </nav>
         </aside>
         <div class="min-w-0 flex-1 lg:ml-72">
-            <header class="flex items-center justify-between border-b border-aski-100 bg-white px-5 py-4 sm:px-8"><div><p class="text-sm text-slate-500">Selamat datang</p><p class="font-semibold text-aski-900">{{ page.props.auth.user.name }}</p></div><Link :href="route('logout')" method="post" as="button" class="rounded-lg border border-aski-200 px-4 py-2 text-sm font-semibold text-aski-700 transition hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Keluar</Link></header>
+            <header class="flex items-center justify-between gap-4 border-b border-aski-100 bg-white px-5 py-4 sm:px-8">
+                <Link :href="route('member.profile.edit')" class="group flex min-w-0 items-center gap-3.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+                    <div class="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-aski-200 bg-aski-50 shadow-2xs transition group-hover:ring-2 group-hover:ring-aski-500/40">
+                        <img
+                            v-if="page.props.auth.user.avatar_url"
+                            :src="page.props.auth.user.avatar_url"
+                            :alt="page.props.auth.user.name"
+                            class="h-full w-full"
+                            :class="page.props.auth.user.account_type === 'institution' ? 'bg-white object-contain p-1' : 'object-cover'"
+                        />
+                        <span v-else class="flex h-full w-full items-center justify-center text-sm font-bold text-aski-800">
+                            {{ userInitials }}
+                        </span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs text-slate-500">Selamat datang</p>
+                        <p class="truncate font-semibold text-aski-900 group-hover:text-aski-700">{{ page.props.auth.user.name }}</p>
+                    </div>
+                </Link>
+                <Link :href="route('logout')" method="post" as="button" class="shrink-0 rounded-lg border border-aski-200 px-4 py-2 text-sm font-semibold text-aski-700 transition hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Keluar</Link>
+            </header>
             <main class="px-5 py-8 sm:px-8"><div v-if="page.props.flash?.success" role="status" class="mb-6 rounded-lg border border-aski-200 bg-aski-50 px-4 py-3 text-sm font-medium text-aski-900">{{ page.props.flash.success }}</div><div v-if="page.props.flash?.error" role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ page.props.flash.error }}</div><slot /></main>
         </div>
     </div>
