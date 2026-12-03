@@ -19,6 +19,8 @@ class MemberProfileUpdateRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique(User::class)->ignore($this->user()->id)],
             'account_type' => ['required', Rule::in(['individual', 'institution'])],
+            'sentra_status' => ['nullable', 'required_if:account_type,institution', 'string', Rule::in(['mandiri', 'lppm', 'lembaga_lain'])],
+            'sentra_institution_name' => ['nullable', 'required_if:sentra_status,lembaga_lain', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:25'],
             'address' => ['required', 'string', 'max:1000'],
             'institution_name' => ['nullable', 'required_if:account_type,institution', 'string', 'max:255'],

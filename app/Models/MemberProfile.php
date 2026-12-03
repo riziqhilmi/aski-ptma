@@ -13,6 +13,8 @@ class MemberProfile extends Model
     protected $fillable = [
         'user_id',
         'account_type',
+        'sentra_status',
+        'sentra_institution_name',
         'phone',
         'address',
         'institution_name',
@@ -33,8 +35,23 @@ class MemberProfile extends Model
             return false;
         }
 
-        return $this->account_type === 'individual'
-            || (filled($this->institution_name) && filled($this->responsible_name));
+        if ($this->account_type === 'individual') {
+            return true;
+        }
+
+        if (
+            blank($this->institution_name) ||
+            blank($this->responsible_name) ||
+            ! in_array($this->sentra_status, ['mandiri', 'lppm', 'lembaga_lain'], true)
+        ) {
+            return false;
+        }
+
+        if ($this->sentra_status === 'lembaga_lain' && blank($this->sentra_institution_name)) {
+            return false;
+        }
+
+        return true;
     }
 
     public function getCompletionStatusAttribute(): string

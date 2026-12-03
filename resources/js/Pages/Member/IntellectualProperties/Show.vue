@@ -24,7 +24,7 @@ const holderLabel = computed(() => ({
     Paten: 'Pemegang paten',
     Merek: 'Pemilik',
     'Rahasia Dagang': 'Pemilik',
-}[props.record.ip_type] || 'Pemegang hak'));
+}[props.record.ip_type] || 'Hak Cipta'));
 
 const typeDetailLabels = {
     work_type: 'Jenis ciptaan',

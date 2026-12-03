@@ -8,13 +8,24 @@ const form = useForm({
     name: props.user.name,
     email: props.user.email,
     account_type: props.profile.account_type || '',
+    sentra_status: props.profile.sentra_status || '',
+    sentra_institution_name: props.profile.sentra_institution_name || '',
     phone: props.profile.phone || '',
     address: props.profile.address || '',
     institution_name: props.profile.institution_name || '',
     responsible_name: props.profile.responsible_name || '',
     responsible_position: props.profile.responsible_position || '',
 });
-const submit = () => form.put(route('member.profile.update'));
+
+const submit = () => {
+    if (form.account_type !== 'institution') {
+        form.sentra_status = '';
+        form.sentra_institution_name = '';
+    } else if (form.sentra_status !== 'lembaga_lain') {
+        form.sentra_institution_name = '';
+    }
+    form.put(route('member.profile.update'));
+};
 </script>
 
 <template>
@@ -85,6 +96,24 @@ const submit = () => form.put(route('member.profile.update'));
                             <label for="responsible-position" class="block text-sm font-semibold text-slate-800">Jabatan penanggung jawab <span class="font-normal text-slate-500">(opsional)</span></label>
                             <input id="responsible-position" v-model="form.responsible_position" :aria-invalid="Boolean(form.errors.responsible_position)" :aria-describedby="form.errors.responsible_position ? 'responsible-position-error' : undefined" autocomplete="organization-title" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-aski-500 focus:ring-aski-500" />
                             <p v-if="form.errors.responsible_position" id="responsible-position-error" class="mt-1.5 text-xs text-red-600">{{ form.errors.responsible_position }}</p>
+                        </div>
+
+                        <!-- Status Lembaga Sentra (di bawah Jabatan Penanggung Jawab) -->
+                        <div>
+                            <label for="sentra-status" class="block text-sm font-semibold text-slate-800">Status lembaga sentra <span class="text-red-600" aria-hidden="true">*</span></label>
+                            <select id="sentra-status" v-model="form.sentra_status" required aria-required="true" :aria-invalid="Boolean(form.errors.sentra_status)" :aria-describedby="form.errors.sentra_status ? 'sentra-status-error' : undefined" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-aski-500 focus:ring-aski-500">
+                                <option value="" disabled>Pilih status lembaga sentra</option>
+                                <option value="mandiri">Mandiri</option>
+                                <option value="lppm">LPPM</option>
+                                <option value="lembaga_lain">Lainnya</option>
+                            </select>
+                            <p v-if="form.errors.sentra_status" id="sentra-status-error" class="mt-1.5 text-xs text-red-600">{{ form.errors.sentra_status }}</p>
+                        </div>
+
+                        <div v-if="form.sentra_status === 'lembaga_lain'">
+                            <label for="sentra-institution-name" class="block text-sm font-semibold text-slate-800">Nama lembaga <span class="text-red-600" aria-hidden="true">*</span></label>
+                            <input id="sentra-institution-name" v-model="form.sentra_institution_name" required aria-required="true" placeholder="Tuliskan nama lembaga Anda" :aria-invalid="Boolean(form.errors.sentra_institution_name)" :aria-describedby="form.errors.sentra_institution_name ? 'sentra-institution-name-error' : undefined" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-aski-500 focus:ring-aski-500" />
+                            <p v-if="form.errors.sentra_institution_name" id="sentra-institution-name-error" class="mt-1.5 text-xs text-red-600">{{ form.errors.sentra_institution_name }}</p>
                         </div>
                     </div>
                 </section>

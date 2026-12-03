@@ -64,7 +64,7 @@ const submit = () => {
                 <InputError :message="form.errors.creator" class="mt-2" />
             </div>
             <div>
-                <label for="rights_holder" class="text-sm font-semibold text-aski-900">Pemegang Hak Cipta <span class="text-red-600" aria-hidden="true">*</span></label>
+                <label for="rights_holder" class="text-sm font-semibold text-aski-900">Hak Cipta <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="rights_holder" v-model="form.rights_holder" required aria-required="true" placeholder="Contoh: Anton Rusli; Ria Sagara; dst" :aria-invalid="Boolean(form.errors.rights_holder)" class="mt-1 w-full placeholder:text-slate-400 focus:border-aski-500 focus:ring-aski-500" />
                 <InputError :message="form.errors.rights_holder" class="mt-2" />
             </div>

@@ -19,7 +19,17 @@ class MemberProfileController extends Controller
 
         return Inertia::render('Member/Profile/Edit', [
             'user' => $user->only('name', 'email'),
-            'profile' => $profile->only('account_type', 'phone', 'address', 'institution_name', 'responsible_name', 'responsible_position', 'completion_status'),
+            'profile' => $profile->only(
+                'account_type',
+                'sentra_status',
+                'sentra_institution_name',
+                'phone',
+                'address',
+                'institution_name',
+                'responsible_name',
+                'responsible_position',
+                'completion_status'
+            ),
         ]);
     }
 
@@ -35,7 +45,16 @@ class MemberProfileController extends Controller
                 $this->authorize('update', $profile);
             }
 
-            $profile->fill($request->safe()->only('account_type', 'phone', 'address', 'institution_name', 'responsible_name', 'responsible_position'));
+            $profile->fill($request->safe()->only(
+                'account_type',
+                'sentra_status',
+                'sentra_institution_name',
+                'phone',
+                'address',
+                'institution_name',
+                'responsible_name',
+                'responsible_position'
+            ));
             $profile->save();
         });
 
