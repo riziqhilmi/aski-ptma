@@ -6,6 +6,8 @@ use App\Models\Invoice;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
 use App\Models\MembershipRate;
+use App\Models\PaymentSetting;
+use App\Services\InvoiceQrCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -34,6 +36,63 @@ class MembershipRateAndInvoiceTest extends TestCase
         $this->actingAs($admin)->put(route('admin.applications.update', $application), ['status' => MembershipApplication::APPROVED_WAITING_PAYMENT])->assertStatus(422);
         $this->assertDatabaseCount('invoices', 1);
         $this->actingAs($member)->get(route('member.invoices.show', $invoice))->assertOk();
+    }
+
+    public function test_member_invoice_detail_receives_admin_payment_account(): void
+    {
+        [$admin, $member, $application] = $this->applicationWithActiveRate();
+        $this->actingAs($admin)->put(route('admin.applications.update', $application), ['status' => MembershipApplication::APPROVED_WAITING_PAYMENT])->assertRedirect();
+        $invoice = Invoice::firstOrFail();
+        PaymentSetting::create(['id' => 1, 'bank_name' => 'Bank Contoh', 'account_number' => '1234567890', 'account_holder' => 'ASKI PTMA']);
+
+        $this->actingAs($member)->get(route('member.invoices.show', $invoice))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Member/Invoices/Show')
+                ->where('paymentSetting.bank_name', 'Bank Contoh')
+                ->where('paymentSetting.account_number', '1234567890')
+                ->where('paymentSetting.account_holder', 'ASKI PTMA')
+                ->where('paymentSetting.is_configured', true));
+    }
+
+    public function test_public_invoice_link_shows_safe_summary_without_login(): void
+    {
+        [$admin, $member, $application] = $this->applicationWithActiveRate();
+        $this->actingAs($admin)->put(route('admin.applications.update', $application), ['status' => MembershipApplication::APPROVED_WAITING_PAYMENT])->assertRedirect();
+        $invoice = Invoice::firstOrFail();
+        PaymentSetting::create(['id' => 1, 'bank_name' => 'Bank Rahasia', 'account_number' => '987654321', 'account_holder' => 'Nama Rahasia']);
+
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $invoice->public_token);
+        $this->get($invoice->public_url)
+            ->assertOk()
+            ->assertSee($invoice->number)
+            ->assertSee('Belum dibayar')
+            ->assertDontSee($member->email)
+            ->assertDontSee($member->name)
+            ->assertDontSee('987654321')
+            ->assertDontSee('Nama Rahasia');
+
+        $invoice->update(['status' => Invoice::PAID]);
+        $qrPath = app(InvoiceQrCode::class)->temporaryPngPath($invoice->public_url);
+        $this->assertSame(IMAGETYPE_PNG, getimagesize($qrPath)[2]);
+        $qrImage = imagecreatefrompng($qrPath);
+        $darkPixels = 0;
+        for ($y = 0; $y < imagesy($qrImage); $y++) {
+            for ($x = 0; $x < imagesx($qrImage); $x++) {
+                if ((imagecolorat($qrImage, $x, $y) & 0xffffff) === 0) {
+                    $darkPixels++;
+                }
+            }
+        }
+        imagedestroy($qrImage);
+        @unlink($qrPath);
+        $this->assertGreaterThan(0, $darkPixels);
+        $pdf = $this->actingAs($member)->get(route('member.invoices.pdf', $invoice))->assertOk();
+        $this->assertGreaterThanOrEqual(2, substr_count($pdf->getContent(), '/Subtype /Image'));
+    }
+
+    public function test_public_invoice_link_returns_not_found_for_unknown_token(): void
+    {
+        $this->get(route('public.invoices.show', str_repeat('a', 64)))->assertNotFound();
     }
 
     public function test_approval_requires_an_active_rate_and_member_cannot_view_other_invoice(): void

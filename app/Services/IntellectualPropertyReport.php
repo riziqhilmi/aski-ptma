@@ -31,6 +31,7 @@ class IntellectualPropertyReport
         };
 
         $rows = $this->query($request)
+            ->whereNotNull('application_date')
             ->select(DB::raw($expression.' as label'), DB::raw('COUNT(*) as total'))
             ->groupBy('label')
             ->orderBy('label')

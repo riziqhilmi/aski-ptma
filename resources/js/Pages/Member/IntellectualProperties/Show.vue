@@ -9,7 +9,9 @@ const props = defineProps({ record: Object });
 const confirmingDelete = ref(false);
 const deleteProcessing = ref(false);
 
-const dateLabel = computed(() => props.record.ip_type === 'Hak Cipta'
+const dateLabel = computed(() => props.record.imported_from_sinta
+    ? 'Tanggal pengajuan'
+    : props.record.ip_type === 'Hak Cipta'
     ? 'Tanggal diumumkan'
     : props.record.ip_type === 'Rahasia Dagang'
         ? 'Tanggal mulai pelindungan'
@@ -17,11 +19,13 @@ const dateLabel = computed(() => props.record.ip_type === 'Hak Cipta'
 
 const creatorLabel = computed(() => ({
     Paten: 'Inventor',
+    'Paten Sederhana': 'Inventor',
     'Desain Industri': 'Pendesain',
 }[props.record.ip_type] || 'Pencipta'));
 
 const holderLabel = computed(() => ({
     Paten: 'Pemegang paten',
+    'Paten Sederhana': 'Pemegang paten',
     Merek: 'Pemilik',
     'Rahasia Dagang': 'Pemilik',
 }[props.record.ip_type] || 'Hak Cipta'));
@@ -81,7 +85,7 @@ const confirmDelete = () => {
                         </div>
                     </div>
                     <div class="flex w-full flex-wrap gap-2 border-t border-slate-100 pt-4 lg:w-auto lg:border-0 lg:pt-0">
-                        <Link :href="route('member.intellectual-properties.edit', record.id)" class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-aski-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-aski-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700 sm:flex-none">
+                        <Link v-if="!record.imported_from_sinta" :href="route('member.intellectual-properties.edit', record.id)" class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-aski-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-aski-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700 sm:flex-none">
                             <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="m13.7 3.3 3 3a1 1 0 0 1 0 1.4l-8.9 8.9-4.1.8.8-4.1 8.9-8.9a1 1 0 0 1 1.4 0ZM12.6 4.4 15.6 7.4"/></svg>
                             Ubah data
                         </Link>
@@ -91,6 +95,7 @@ const confirmDelete = () => {
                         </button>
                     </div>
                 </div>
+                <p v-if="record.imported_from_sinta" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">Data ini diimpor dari ekspor Sinta. Perbarui dengan mengimpor ulang file Sinta terbaru agar metadata sumber tetap utuh.</p>
             </header>
 
             <div class="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
@@ -121,6 +126,13 @@ const confirmDelete = () => {
                                 <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal pertama kali diumumkan</dt>
                                 <dd class="mt-1.5 text-sm font-semibold text-slate-900">{{ formatDateOnly(record.first_published_at) }}</dd>
                             </div>
+                            <div v-if="record.sinta_category" class="bg-white px-5 py-4 sm:px-6"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kategori Sinta</dt><dd class="mt-1.5 break-words text-sm font-semibold text-slate-900">{{ record.sinta_category }}</dd></div>
+                            <div v-if="record.sinta_status" class="bg-white px-5 py-4 sm:px-6"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status pada Sinta</dt><dd class="mt-1.5 break-words text-sm font-semibold text-slate-900">{{ record.sinta_status }}</dd></div>
+                            <div v-if="record.publication_number" class="bg-white px-5 py-4 sm:px-6"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor publikasi</dt><dd class="mt-1.5 break-words text-sm font-semibold text-slate-900">{{ record.publication_number }}</dd></div>
+                            <div v-if="record.registration_number" class="bg-white px-5 py-4 sm:px-6"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor registrasi</dt><dd class="mt-1.5 break-words text-sm font-semibold text-slate-900">{{ record.registration_number }}</dd></div>
+                            <div v-if="record.publication_date" class="bg-white px-5 py-4 sm:px-6"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal publikasi</dt><dd class="mt-1.5 text-sm font-semibold text-slate-900">{{ formatDateOnly(record.publication_date) }}</dd></div>
+                            <div v-if="record.reception_date" class="bg-white px-5 py-4 sm:px-6"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal penerimaan</dt><dd class="mt-1.5 text-sm font-semibold text-slate-900">{{ formatDateOnly(record.reception_date) }}</dd></div>
+                            <div v-if="record.registration_date" class="bg-white px-5 py-4 sm:px-6"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal registrasi</dt><dd class="mt-1.5 text-sm font-semibold text-slate-900">{{ formatDateOnly(record.registration_date) }}</dd></div>
                         </dl>
                     </section>
 

@@ -23,7 +23,7 @@ class MembershipDocumentService
         $year = now()->year;
         $prefix = $setting->number_prefix;
         $number = $prefix.'/'.$year.'/'.str_pad((string) (IssuedMembershipDocument::where('type', $type)->whereYear('issued_at', $year)->lockForUpdate()->count() + 1), 4, '0', STR_PAD_LEFT);
-        $snapshot = ['name' => $membership->user->name, 'account_type' => $profile?->account_type, 'institution_name' => $profile?->institution_name, 'member_number' => $membership->member_number, 'period_start' => $membership->starts_at->toDateString(), 'period_end' => $membership->ends_at->toDateString(), 'issued_at' => now()->toDateString(), 'number' => $number, 'title' => $setting->title, 'background_color' => $setting->background_color, 'accent_color' => $setting->accent_color];
+        $snapshot = ['name' => $membership->user->name, 'account_type' => $profile?->account_type, 'institution_name' => $profile?->institution_name, 'institution_structure' => $profile?->institution_structure, 'parent_institution_name' => $profile?->parent_institution_name, 'responsible_name' => $profile?->responsible_name, 'responsible_position' => $profile?->responsible_position, 'member_number' => $membership->member_number, 'period_start' => $membership->starts_at->toDateString(), 'period_end' => $membership->ends_at->toDateString(), 'issued_at' => now()->toDateString(), 'number' => $number, 'title' => $setting->title, 'background_color' => $setting->background_color, 'accent_color' => $setting->accent_color];
         $path = 'membership-documents/'.$membership->user_id.'/'.Str::slug($number).'.pdf';
         $pdfContent = $type === IssuedMembershipDocument::CARD
             ? $this->renderCardPdf($snapshot)
@@ -51,9 +51,15 @@ class MembershipDocumentService
 
     private function renderCertificatePdf(array $data): string
     {
+        $isInstitution = ($data['account_type'] ?? null) === 'institution';
+        $backgroundPath = public_path('images/'.($isInstitution ? 'Lembaga.jpeg' : 'Individu.jpeg'));
+        abort_unless(is_file($backgroundPath), 500, 'Template sertifikat tidak ditemukan.');
+        $background = 'data:image/jpeg;base64,'.base64_encode(file_get_contents($backgroundPath));
         $pdf = new Dompdf();
-        $pdf->setPaper('a4', 'landscape');
-        $pdf->loadHtml(view('pdf.membership-certificate', ['data' => $data])->render());
+        // These are custom page dimensions matched to each JPEG's aspect ratio.
+        // Passing an orientation here makes Dompdf rotate the custom box.
+        $pdf->setPaper($isInstitution ? [0, 0, 842, 595] : [0, 0, 576, 864]);
+        $pdf->loadHtml(view('pdf.membership-certificate', ['data' => $data, 'background' => $background])->render());
         $pdf->render();
 
         return $pdf->output();

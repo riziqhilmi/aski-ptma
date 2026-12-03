@@ -127,7 +127,7 @@ const submitImport = () => {
                     <div>
                         <p class="text-xs font-bold uppercase tracking-[0.14em] text-aski-700">Import Data HKI</p>
                         <h2 class="mt-1 text-xl font-bold text-aski-900">Unggah beberapa data sekaligus</h2>
-                        <p class="mt-2 text-sm leading-6 text-slate-600">Siapkan file Excel atau CSV. Satu baris untuk satu karya. Baris pertama dipakai sebagai judul kolom, data dimulai dari baris kedua.</p>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Unggah template HKI yang tersedia atau file Excel ekspor IPR Sinta. Header ekspor Sinta akan dicari otomatis meskipun ada judul dan metadata di atas tabel.</p>
                     </div>
                     <button type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800" aria-label="Tutup panduan import" @click="showImportGuide = false">
                         <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.22 4.22a.75.75 0 0 1 1.06 0L10 8.94l4.72-4.72a.75.75 0 1 1 1.06 1.06l-4.72 4.72 4.72 4.72a.75.75 0 0 1-1.06 1.06L10 11.06l-4.72 4.72a.75.75 0 0 1-1.06-1.06l4.72-4.72-4.72-4.72a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
@@ -141,7 +141,7 @@ const submitImport = () => {
                 </ol>
 
                 <div class="mt-4 rounded-xl border border-gold-400 bg-gold-100 px-4 py-3 text-sm leading-5 text-aski-900">
-                    <strong>Catatan:</strong> fitur ini menerima data jenis <strong>Hak Cipta</strong>. Tanggal ditulis dengan format <strong>YYYY-MM-DD</strong>, contoh <strong>2026-11-13</strong>.
+                    <strong>Catatan:</strong> file Sinta harus memuat nomor permohonan dan judul. Jenis HKI ditentukan dari awalan nomor permohonan; kategori, status, publikasi, penerimaan, dan registrasi disimpan sesuai isi ekspor. Tanggal ekspor yang kosong atau tidak valid tetap kosong. Nomor permohonan berawalan yang tidak dikenali akan ditolak.
                 </div>
 
                 <details class="group mt-4 rounded-xl border border-slate-200">

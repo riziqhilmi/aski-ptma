@@ -42,6 +42,13 @@ class IntellectualPropertiesExport implements FromCollection, WithHeadings, With
             'Judul Ciptaan',
             'Tanggal Pertama Diumumkan',
             'Jangka Waktu Pelindungan',
+            'Kategori Sinta',
+            'Status Sinta',
+            'Nomor Publikasi',
+            'Nomor Registrasi',
+            'Tanggal Publikasi',
+            'Tanggal Penerimaan',
+            'Tanggal Registrasi',
         ];
     }
 
@@ -60,6 +67,13 @@ class IntellectualPropertiesExport implements FromCollection, WithHeadings, With
             $record->title,
             $record->first_published_at?->format('d/m/Y'),
             $record->protection_period,
+            $record->sinta_category,
+            $record->sinta_status,
+            $record->publication_number,
+            $record->registration_number,
+            $record->publication_date?->format('d/m/Y'),
+            $record->reception_date?->format('d/m/Y'),
+            $record->registration_date?->format('d/m/Y'),
         ];
     }
 
@@ -90,14 +104,14 @@ class IntellectualPropertiesExport implements FromCollection, WithHeadings, With
                 $lastRow = max(1, $sheet->getHighestRow());
 
                 $sheet->freezePane('A2');
-                $sheet->setAutoFilter("A1:L{$lastRow}");
+                $sheet->setAutoFilter("A1:S{$lastRow}");
                 $sheet->getDefaultRowDimension()->setRowHeight(21);
                 $sheet->getRowDimension(1)->setRowHeight(34);
-                $sheet->getStyle("A1:L{$lastRow}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
-                $sheet->getStyle("A2:L{$lastRow}")->getAlignment()->setWrapText(true);
+                $sheet->getStyle("A1:S{$lastRow}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+                $sheet->getStyle("A2:S{$lastRow}")->getAlignment()->setWrapText(true);
 
                 if ($lastRow > 1) {
-                    $table = new Table("A1:L{$lastRow}", 'DataHKI');
+                    $table = new Table("A1:S{$lastRow}", 'DataHKI');
                     $style = new TableStyle(TableStyle::TABLE_STYLE_MEDIUM7);
                     $style->setShowRowStripes(true);
                     $table->setStyle($style);

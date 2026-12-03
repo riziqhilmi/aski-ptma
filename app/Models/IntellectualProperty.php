@@ -23,11 +23,22 @@ class IntellectualProperty extends Model
         'first_published_at',
         'protection_period',
         'type_details',
+        'sinta_category',
+        'imported_from_sinta',
+        'sinta_status',
+        'publication_number',
+        'registration_number',
+        'publication_date',
+        'reception_date',
+        'registration_date',
     ];
 
     protected $casts = [
         'application_date' => 'date',
         'first_published_at' => 'date',
+        'publication_date' => 'date',
+        'reception_date' => 'date',
+        'registration_date' => 'date',
         'type_details' => 'array',
     ];
 

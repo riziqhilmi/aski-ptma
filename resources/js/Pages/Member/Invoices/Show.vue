@@ -4,7 +4,7 @@ import MemberLayout from '@/Layouts/MemberLayout.vue';
 import { formatDateOnly, formatDateTime } from '@/utils/date.js';
 import StatusBadge from '@/Components/StatusBadge.vue';
 
-const props = defineProps({ invoice: Object, statusLabels: Object, paymentStatusLabels: Object });
+const props = defineProps({ invoice: Object, paymentSetting: Object, statusLabels: Object, paymentStatusLabels: Object });
 const format = (value) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 const verifiedPayment = () => props.invoice.payments?.find((payment) => payment.status === 'verified');
 const form = useForm({ proof: null });
@@ -22,8 +22,8 @@ const hasRejectedPayment = () => payments().some((payment) => payment.status ===
 
             <header class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div class="min-w-0"><p class="text-sm font-semibold uppercase tracking-wide text-aski-700">Tagihan &amp; Pembayaran</p><h1 class="mt-1 text-3xl font-bold text-aski-900">Invoice Tagihan</h1><p class="mt-1 break-all text-sm text-slate-500">{{ invoice.number }}</p></div>
-                <div class="flex flex-col gap-2 sm:flex-row">
-                    <StatusBadge :status="invoice.status" :label="statusLabels[invoice.status] || 'Status tidak dikenal'" />
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <StatusBadge class="min-h-12 justify-center px-4 text-sm" :status="invoice.status" :label="statusLabels[invoice.status] || 'Status tidak dikenal'" />
                     <a :href="route('member.invoices.pdf', invoice.id)" class="btn-primary inline-flex min-h-10 items-center justify-center gap-2 px-4 text-sm"><svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2.75a.75.75 0 0 1 .75.75v7.69l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22V3.5a.75.75 0 0 1 .75-.75Z"/><path d="M3.5 13.75a.75.75 0 0 1 .75.75v1A1.75 1.75 0 0 0 6 17.25h8A1.75 1.75 0 0 0 15.75 15.5v-1a.75.75 0 0 1 1.5 0v1A3.25 3.25 0 0 1 14 18.75H6A3.25 3.25 0 0 1 2.75 15.5v-1a.75.75 0 0 1 .75-.75Z"/></svg>Unduh Invoice</a>
                 </div>
             </header>
@@ -32,7 +32,7 @@ const hasRejectedPayment = () => payments().some((payment) => payment.status ===
                 <article class="card min-w-0 overflow-hidden">
                     <div class="border-b border-slate-100 px-5 py-5 sm:px-7">
                         <div class="flex items-start justify-between gap-4">
-                            <div class="flex min-w-0 items-center gap-3"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-aski-50 text-sm font-bold text-aski-800">ASKI</div><div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">ASKI-PTMA</p><h2 class="mt-0.5 text-lg font-bold text-aski-900">Invoice Keanggotaan</h2></div></div>
+                    <div class="flex min-w-0 items-center gap-3"><img src="/images/logo-aski.png" alt="Logo ASKI-PTMA" class="h-11 w-11 shrink-0 object-contain"><div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">ASKI-PTMA</p><h2 class="mt-0.5 text-lg font-bold text-aski-900">Invoice Keanggotaan</h2></div></div>
                             <StatusBadge class="shrink-0" :status="invoice.status" :label="statusLabels[invoice.status] || 'Status tidak dikenal'" />
                         </div>
                     </div>
@@ -71,6 +71,12 @@ const hasRejectedPayment = () => payments().some((payment) => payment.status ===
                         <div class="p-5">
                             <p v-if="invoice.status === 'unpaid'" role="status" class="rounded-xl border border-gold-400 bg-gold-100 p-4 text-sm leading-6 text-aski-900">Silakan bayar mengikuti instruksi Admin. Jika informasi rekening belum tersedia, hubungi Admin sebelum melakukan transfer.</p>
                             <p v-else class="rounded-xl border border-aski-200 bg-aski-50 p-4 text-sm leading-6 text-aski-900">Tagihan sudah dibayar. Instruksi transfer tidak lagi ditampilkan.</p>
+                            <dl v-if="invoice.status === 'unpaid' && paymentSetting?.is_configured" class="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200 px-4 text-sm">
+                                <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="text-slate-500">Bank</dt><dd class="font-semibold text-slate-900">{{ paymentSetting.bank_name }}</dd></div>
+                                <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="text-slate-500">Nomor rekening</dt><dd class="font-semibold text-slate-900">{{ paymentSetting.account_number }}</dd></div>
+                                <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="text-slate-500">Atas nama</dt><dd class="text-right font-semibold text-slate-900">{{ paymentSetting.account_holder }}</dd></div>
+                            </dl>
+                            <p v-else-if="invoice.status === 'unpaid'" role="status" class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">Informasi rekening belum dikonfigurasi. Hubungi Admin sebelum melakukan transfer.</p>
                             <div v-if="verifiedPayment()" class="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
                                 <div class="flex items-center justify-between gap-3"><span class="text-slate-500">Status bukti</span><StatusBadge :status="verifiedPayment().status" :label="paymentStatusLabels[verifiedPayment().status] || 'Terverifikasi'" /></div>
                                 <div><p class="text-xs text-slate-500">Diverifikasi</p><p class="mt-1 font-medium text-slate-800">{{ formatDateTime(verifiedPayment().reviewed_at || verifiedPayment().created_at) }}</p></div>

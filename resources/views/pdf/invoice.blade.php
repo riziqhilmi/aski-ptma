@@ -46,9 +46,17 @@
         .detail-list td { padding: 5px 0; border-bottom: 1px dashed #cbd5e1; font-size: 10.5px; }
         .detail-list tr:last-child td { border-bottom: none; }
         .detail-list td:first-child { color: #64748b; }
+<<<<<<< HEAD
 
         .notice { margin-top: 4px; padding: 8px 10px; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 4px; font-size: 10px; }
         .footer { position: fixed; bottom: 0; left: 0; right: 0; padding-top: 10px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 9px; text-align: center; }
+=======
+        .notice { margin-top: 8px; padding: 10px; background: #fffbeb; color: #78350f; }
+        .verification { position: fixed; left: 0; bottom: 110px; width: 220px; text-align: left; }
+        .verification img { display: block; width: 132px; height: 132px; }
+        .verification p { width: 190px; margin-top: 6px; color: #64748b; font-size: 9px; }
+        .footer { margin-top: 30px; padding: 12px 0 125px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 9px; }
+>>>>>>> 5f02437d32bc1939a857440de29a86b5d13458ab
     </style>
 </head>
 <body>
@@ -162,8 +170,17 @@
         </tr>
     </table>
 
+<<<<<<< HEAD
     <footer class="footer">
         Dokumen ini diterbitkan secara sah oleh sistem ASKI-PTMA. Nominal dan status mengikuti data tagihan terbaru.
     </footer>
+=======
+    <footer class="footer">Dokumen ini diterbitkan oleh ASKI-PTMA. Nominal dan status mengikuti data tagihan pada sistem.</footer>
+
+    <section class="verification">
+        <img src="{{ $qrCodePath }}" alt="QR untuk memverifikasi invoice secara publik">
+        <p>Pindai untuk memverifikasi invoice secara publik</p>
+    </section>
+>>>>>>> 5f02437d32bc1939a857440de29a86b5d13458ab
 </body>
 </html>
