@@ -40,8 +40,7 @@ class AccountSettingController extends Controller
             'membership_updates' => true,
             'invoice_updates' => true,
             'payment_updates' => true,
-            'document_updates' => true,
-            'news_updates' => false,
+            'support_updates' => true,
         ], $preferences ?? []);
     }
 }

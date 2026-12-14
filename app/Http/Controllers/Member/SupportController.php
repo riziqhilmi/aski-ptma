@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SupportTicketRequest;
 use App\Models\Faq;
 use App\Models\SupportTicket;
+use App\Services\InAppNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,9 +22,10 @@ class SupportController extends Controller
         ]);
     }
 
-    public function store(SupportTicketRequest $request): RedirectResponse
+    public function store(SupportTicketRequest $request, InAppNotificationService $notifications): RedirectResponse
     {
-        $request->user()->supportTickets()->create($request->validated());
+        $ticket = $request->user()->supportTickets()->create($request->validated());
+        $notifications->admins('support_updates', 'Tiket bantuan baru', $request->user()->name.' mengirim tiket: '.$ticket->subject, route('admin.support-tickets.show', $ticket, false));
 
         return redirect()->route('member.support.index')->with('success', 'Tiket bantuan berhasil dikirim.');
     }

@@ -9,6 +9,7 @@ use App\Models\MembershipRate;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Membership;
+use App\Services\InAppNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,10 +57,18 @@ class MembershipApplicationController extends Controller
             && $application->invoice?->status === Invoice::PAID
             && $application->invoice->payments->contains('status', \App\Models\Payment::VERIFIED)
             && $application->invoice->membership !== null;
+        $application->can_cancel = in_array($application->status, [
+            MembershipApplication::SUBMITTED,
+            MembershipApplication::REVISION,
+            MembershipApplication::APPROVED_WAITING_PAYMENT,
+        ], true)
+            && ($application->invoice === null || $application->invoice->status === Invoice::UNPAID)
+            && ! $application->invoice?->payments()->whereIn('status', [Payment::SUBMITTED, Payment::VERIFIED])->exists()
+            && ! $application->invoice?->membership()->exists();
         return Inertia::render('Admin/MembershipApplications/Show', ['application' => $application, 'statusLabels' => MembershipApplication::statusLabels()]);
     }
 
-    public function update(MembershipApplicationDecisionRequest $request, MembershipApplication $application): RedirectResponse
+    public function update(MembershipApplicationDecisionRequest $request, MembershipApplication $application, InAppNotificationService $notifications): RedirectResponse
     {
         $this->authorize('update', $application);
         abort_if($application->status !== MembershipApplication::SUBMITTED, 422, 'Hanya permohonan berstatus diajukan yang dapat diproses.');
@@ -106,14 +115,21 @@ class MembershipApplicationController extends Controller
                 Invoice::firstOrCreate(['membership_application_id' => $application->id], ['user_id' => $application->user_id, 'membership_rate_id' => $rate->id, 'number' => 'TAG-'.now()->format('Y').'-'.str_pad((string) $application->id, 6, '0', STR_PAD_LEFT), 'amount' => $rate->amount, 'duration_months' => $durationMonths, 'issued_at' => today(), 'due_at' => today()->addDays(14), 'status' => Invoice::UNPAID]);
             }
         });
+        if ($data['status'] === MembershipApplication::APPROVED_WAITING_PAYMENT) {
+            $notifications->member($member, 'invoice_updates', 'Tagihan keanggotaan tersedia', 'Permohonan Anda disetujui. Silakan buka tagihan untuk melanjutkan pembayaran.', route('member.invoices.index', [], false));
+        } elseif ($data['status'] === MembershipApplication::REVISION || $data['status'] === MembershipApplication::REJECTED) {
+            $label = $data['status'] === MembershipApplication::REVISION ? 'Perlu revisi' : 'Status permohonan diperbarui';
+            $message = $data['admin_note'] ?? 'Admin telah memperbarui status permohonan Anda.';
+            $notifications->member($member, 'membership_updates', $label, $message, route('member.applications.index', [], false));
+        }
         return to_route('admin.applications.show', $application)->with('success', 'Status permohonan berhasil diperbarui.');
     }
 
-    public function reconcilePaid(Request $request, MembershipApplication $application): RedirectResponse
+    public function reconcilePaid(Request $request, MembershipApplication $application, InAppNotificationService $notifications): RedirectResponse
     {
         $this->authorize('update', $application);
 
-        DB::transaction(function () use ($request, $application): void {
+        DB::transaction(function () use ($request, $application, $data): void {
             $lockedApplication = MembershipApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
             abort_unless($lockedApplication->status === MembershipApplication::APPROVED_WAITING_PAYMENT, 422, 'Permohonan ini tidak lagi menunggu pembayaran.');
 
@@ -131,5 +147,57 @@ class MembershipApplicationController extends Controller
         });
 
         return to_route('admin.applications.show', $application)->with('success', 'Status permohonan berhasil direkonsiliasi berdasarkan bukti pembayaran dan masa keanggotaan.');
+    }
+
+    public function cancel(Request $request, MembershipApplication $application, InAppNotificationService $notifications): RedirectResponse
+    {
+        $this->authorize('update', $application);
+
+        $member = $application->user;
+        $data = $request->validate([
+            'cancellation_reason' => ['required', 'string', 'max:2000'],
+        ], [
+            'cancellation_reason.required' => 'Alasan pembatalan wajib diisi.',
+            'cancellation_reason.min' => 'Alasan pembatalan minimal 5 karakter.',
+            'cancellation_reason.max' => 'Alasan pembatalan maksimal 2.000 karakter.',
+        ]);
+        $reason = trim($data['cancellation_reason']);
+        abort_if($reason === '', 422, 'Alasan pembatalan wajib diisi.');
+        DB::transaction(function () use ($request, $application, $data): void {
+            $lockedApplication = MembershipApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
+            abort_unless(
+                in_array($lockedApplication->status, [MembershipApplication::SUBMITTED, MembershipApplication::REVISION, MembershipApplication::APPROVED_WAITING_PAYMENT], true),
+                422,
+                'Hanya permohonan Diajukan, Perlu revisi, atau Disetujui - menunggu pembayaran yang dapat dibatalkan.'
+            );
+
+            $invoice = $lockedApplication->invoice()->lockForUpdate()->first();
+            if ($invoice) {
+                abort_unless($invoice->status === Invoice::UNPAID, 422, 'Permohonan dengan tagihan lunas tidak dapat dibatalkan.');
+                abort_if($invoice->payments()->whereIn('status', [Payment::SUBMITTED, Payment::VERIFIED])->exists(), 422, 'Permohonan dengan bukti pembayaran yang sedang diperiksa atau sudah terverifikasi tidak dapat dibatalkan.');
+                abort_if($invoice->membership()->exists(), 422, 'Permohonan yang sudah membentuk masa keanggotaan tidak dapat dibatalkan.');
+                $invoice->update(['status' => 'cancelled']);
+            }
+
+            $lockedApplication->update([
+                'status' => MembershipApplication::CANCELLED,
+                'admin_note' => trim($data['cancellation_reason']),
+            ]);
+            $lockedApplication->histories()->create([
+                'status' => MembershipApplication::CANCELLED,
+                'note' => 'Alasan pembatalan: '.trim($data['cancellation_reason']),
+                'changed_by' => $request->user()->id,
+            ]);
+        });
+
+        $notifications->member(
+            $member,
+            'membership_updates',
+            'Permohonan dibatalkan',
+            'Admin membatalkan permohonan keanggotaan Anda. Alasan: '.$reason,
+            route('member.applications.index', [], false),
+        );
+
+        return to_route('admin.applications.show', $application)->with('success', 'Permohonan berhasil dibatalkan dan Member telah diberi notifikasi.');
     }
 }

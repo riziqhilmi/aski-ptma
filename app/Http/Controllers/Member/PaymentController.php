@@ -13,19 +13,21 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\PaymentSetting;
+use App\Services\InAppNotificationService;
 
 class PaymentController extends Controller
 {
-    public function store(PaymentUploadRequest $request, Invoice $invoice): RedirectResponse
+    public function store(PaymentUploadRequest $request, Invoice $invoice, InAppNotificationService $notifications): RedirectResponse
     {
         $this->authorize('view', $invoice);
-        DB::transaction(function () use ($request, $invoice): void {
+        $payment = DB::transaction(function () use ($request, $invoice): Payment {
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             abort_unless($invoice->status === Invoice::UNPAID, 422, 'Tagihan ini tidak dapat menerima bukti pembayaran.');
             abort_if($invoice->payments()->whereIn('status', [Payment::SUBMITTED, Payment::VERIFIED])->exists(), 422, 'Bukti pembayaran sedang diproses atau telah diverifikasi.');
             $path = $request->file('proof')->store('payment-proofs', 'local');
-            $invoice->payments()->create(['user_id' => $request->user()->id, 'proof_path' => $path, 'status' => Payment::SUBMITTED]);
+            return $invoice->payments()->create(['user_id' => $request->user()->id, 'proof_path' => $path, 'status' => Payment::SUBMITTED]);
         });
+        $notifications->admins('payment_updates', 'Bukti pembayaran baru', $request->user()->name.' mengirim bukti pembayaran untuk '.$invoice->number.'.', route('admin.payments.show', $payment, false));
         return to_route('member.invoices.show', $invoice)->with('success', 'Bukti pembayaran berhasil dikirim.');
     }
 

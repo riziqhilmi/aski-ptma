@@ -63,6 +63,11 @@ class User extends Authenticatable
         return $this->hasMany(IntellectualProperty::class);
     }
 
+    public function commercialResearchResults(): HasMany
+    {
+        return $this->hasMany(CommercialResearchResult::class);
+    }
+
     public function uploadedDocuments(): HasMany
     {
         return $this->hasMany(Document::class, 'uploaded_by');

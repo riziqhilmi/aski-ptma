@@ -17,8 +17,7 @@ class NotificationPreferencesRequest extends FormRequest
             'membership_updates' => ['required', 'boolean'],
             'invoice_updates' => ['required', 'boolean'],
             'payment_updates' => ['required', 'boolean'],
-            'document_updates' => ['required', 'boolean'],
-            'news_updates' => ['required', 'boolean'],
+            'support_updates' => ['required', 'boolean'],
         ];
     }
 }

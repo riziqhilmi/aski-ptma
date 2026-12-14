@@ -132,13 +132,13 @@ const submit = () => {
                     </div>
 
                     <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-                        <div class="relative h-24 w-24 shrink-0 overflow-hidden border-2 border-slate-200 bg-aski-50 shadow-xs" :class="isInstitution ? 'rounded-2xl' : 'rounded-full'">
+                        <div class="relative aspect-square h-24 w-24 shrink-0 overflow-hidden border-2 border-slate-200 bg-aski-50 shadow-xs" :class="isInstitution ? 'rounded-2xl' : 'rounded-full'">
                             <img
                                 v-if="displayedAvatarUrl"
                                 :src="displayedAvatarUrl"
                                 :alt="isInstitution ? 'Logo institusi' : 'Foto profil'"
-                                class="h-full w-full"
-                                :class="isInstitution ? 'bg-white object-contain p-2' : 'object-cover'"
+                                class="absolute inset-0 h-full w-full max-w-none"
+                                :class="isInstitution ? 'rounded-2xl bg-white object-contain p-2' : 'rounded-full object-cover'"
                             />
                             <div v-else class="flex h-full w-full flex-col items-center justify-center text-aski-800">
                                 <span class="text-xl font-extrabold tracking-tight">{{ userInitials }}</span>
@@ -256,6 +256,13 @@ const submit = () => {
                             <input id="sentra-institution-name" v-model="form.sentra_institution_name" required aria-required="true" placeholder="Tuliskan nama lembaga Anda" :aria-invalid="Boolean(form.errors.sentra_institution_name)" :aria-describedby="form.errors.sentra_institution_name ? 'sentra-institution-name-error' : undefined" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-aski-500 focus:ring-aski-500" />
                             <p v-if="form.errors.sentra_institution_name" id="sentra-institution-name-error" class="mt-1.5 text-xs text-red-600">{{ form.errors.sentra_institution_name }}</p>
                         </div>
+                    </div>
+
+                    <div v-else-if="form.account_type === 'individual'" class="mt-5 rounded-xl bg-slate-50 p-4 sm:p-5">
+                        <label for="individual-institution-name" class="block text-sm font-semibold text-slate-800">Dari Lembaga/Institusi mana <span class="font-normal text-slate-500">(opsional)</span></label>
+                        <input id="individual-institution-name" v-model="form.institution_name" :aria-invalid="Boolean(form.errors.institution_name)" :aria-describedby="form.errors.institution_name ? 'individual-institution-name-help individual-institution-name-error' : 'individual-institution-name-help'" placeholder="Contoh: Universitas Muhammadiyah ..." autocomplete="organization" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 bg-white text-sm focus:border-aski-500 focus:ring-aski-500" />
+                        <p id="individual-institution-name-help" class="mt-1.5 text-xs text-slate-500">Jika diisi, nama lembaga akan ditampilkan pada sertifikat Individu.</p>
+                        <p v-if="form.errors.institution_name" id="individual-institution-name-error" class="mt-1.5 text-xs text-red-600">{{ form.errors.institution_name }}</p>
                     </div>
                 </section>
 

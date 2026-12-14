@@ -69,7 +69,7 @@ const links = [
         <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur">
             <nav class="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label="Navigasi utama">
                 <Link :href="route('home')" class="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aski-700" @click="menuOpen = false">
-                    <img src="/images/logo-aski.png" alt="" class="h-11 w-11 shrink-0 object-contain" />
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-aski-100 bg-white p-1 shadow-sm"><img src="/images/logo-aski.png" alt="" class="h-full w-full object-contain" /></span>
                     <span class="min-w-0">
                         <span class="block text-base font-extrabold tracking-tight text-aski-900 sm:text-lg">ASKI-PTMA</span>
                         <span class="hidden text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 sm:block">Asosiasi Sentra KI</span>

@@ -7,6 +7,7 @@ use App\Models\MembershipApplication;
 use App\Models\Membership;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\InAppNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +20,11 @@ class MembershipApplicationController extends Controller
     {
         $user = request()->user();
         $profileComplete = $user->memberProfile?->isComplete() ?? false;
-        $applications = $user->membershipApplications()->with(['histories.changedBy'])->latest()->paginate(10)->withQueryString();
-        $revisionApplication = $user->membershipApplications()->where('status', MembershipApplication::REVISION)->latest()->first();
+        $applications = $user->membershipApplications()->with(['histories.changedBy'])->latest('id')->paginate(10)->withQueryString();
+        $revisionApplication = $user->membershipApplications()->where('status', MembershipApplication::REVISION)->latest('id')->first();
+        $activeApplicationStatuses = [MembershipApplication::SUBMITTED, MembershipApplication::APPROVED_WAITING_PAYMENT, MembershipApplication::REVISION];
         $hasPendingApplication = $user->membershipApplications()->whereIn('status', [MembershipApplication::SUBMITTED, MembershipApplication::APPROVED_WAITING_PAYMENT])->exists();
-        $hasRevision = $user->membershipApplications()->where('status', MembershipApplication::REVISION)->exists();
+        $hasRevision = $revisionApplication !== null;
         $latestMembership = $user->memberships()->latest('ends_at')->first();
         $renewalOpensAt = $latestMembership?->ends_at?->copy()->subDays(30);
         $renewalEligible = $latestMembership && $latestMembership->ends_at->gte(today())
@@ -46,7 +48,7 @@ class MembershipApplicationController extends Controller
         ]);
     }
 
-    public function updateRevision(Request $request, MembershipApplication $application): RedirectResponse
+    public function updateRevision(Request $request, MembershipApplication $application, InAppNotificationService $notifications): RedirectResponse
     {
         abort_unless((int) $application->user_id === (int) $request->user()->id, 404);
         DB::transaction(function () use ($request, $application): void {
@@ -106,15 +108,17 @@ class MembershipApplicationController extends Controller
             ]);
         });
 
+        $notifications->admins('membership_updates', 'Permohonan diperbarui', $request->user()->name.' mengajukan ulang permohonan setelah revisi.', route('admin.applications.show', $application, false));
+
         return to_route('member.applications.index')->with('success', 'Perubahan tersimpan dan permohonan berhasil diajukan ulang.');
     }
 
-    public function store(): RedirectResponse
+    public function store(InAppNotificationService $notifications): RedirectResponse
     {
         $user = request()->user();
         abort_unless($user->memberProfile?->isComplete(), 422, 'Lengkapi profil Anda sebelum mengajukan keanggotaan.');
 
-        DB::transaction(function () use ($user): void {
+        $application = DB::transaction(function () use ($user): MembershipApplication {
             $revisionApplication = $user->membershipApplications()->where('status', MembershipApplication::REVISION)->latest()->lockForUpdate()->first();
             abort_if($revisionApplication, 422, 'Perbaiki data yang diminta sebelum mengajukan ulang permohonan.');
             abort_if($user->membershipApplications()->whereIn('status', [MembershipApplication::SUBMITTED, MembershipApplication::APPROVED_WAITING_PAYMENT])->exists(), 422, 'Masih ada permohonan yang sedang diproses.');
@@ -127,7 +131,11 @@ class MembershipApplicationController extends Controller
                 'submitted_at' => now(),
             ]);
             $this->recordHistory($application, MembershipApplication::SUBMITTED, 'Permohonan diajukan oleh Member.', $user->id);
+            return $application;
         });
+
+        $type = $application->application_type === MembershipApplication::TYPE_RENEWAL ? 'perpanjangan keanggotaan' : 'keanggotaan baru';
+        $notifications->admins('membership_updates', 'Permohonan '.$type.' baru', $user->name.' mengajukan '.$type.'.', route('admin.applications.show', $application, false));
 
         return to_route('member.applications.index')->with('success', 'Permohonan keanggotaan berhasil diajukan.');
     }

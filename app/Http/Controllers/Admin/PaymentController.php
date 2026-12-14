@@ -17,6 +17,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\PaymentSetting;
+use App\Services\InAppNotificationService;
 
 class PaymentController extends Controller
 {
@@ -43,7 +44,7 @@ class PaymentController extends Controller
         ]);
     }
     public function show(Payment $payment): Response { $payment->load(['user', 'invoice.membership']); return Inertia::render('Admin/Payments/Show', ['payment' => $payment, 'statusLabels' => Payment::statusLabels()]); }
-    public function update(PaymentDecisionRequest $request, Payment $payment, MembershipDocumentService $documents): RedirectResponse
+    public function update(PaymentDecisionRequest $request, Payment $payment, MembershipDocumentService $documents, InAppNotificationService $notifications): RedirectResponse
     {
         DB::transaction(function () use ($request, $payment, $documents): void {
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -71,6 +72,14 @@ class PaymentController extends Controller
                 $documents->issueAll($membership);
             }
         });
+        $payment->refresh()->loadMissing(['user', 'invoice']);
+        $member = $payment->user;
+        if ($payment->status === Payment::VERIFIED) {
+            $notifications->member($member, 'payment_updates', 'Pembayaran terverifikasi', 'Pembayaran invoice '.$payment->invoice->number.' telah diverifikasi.', route('member.invoices.show', $payment->invoice_id, false));
+        } else {
+            $message = $payment->admin_note ?: 'Silakan kirim ulang bukti pembayaran yang sesuai.';
+            $notifications->member($member, 'payment_updates', 'Bukti pembayaran perlu diperbaiki', $message, route('member.invoices.show', $payment->invoice_id, false));
+        }
         return to_route('admin.payments.show', $payment)->with('success', 'Status pembayaran berhasil diperbarui.');
     }
     public function proof(Payment $payment) { abort_unless($this->isPaymentProofPath($payment->proof_path), 404); abort_unless(Storage::disk('local')->exists($payment->proof_path), 404); return Storage::disk('local')->response($payment->proof_path); }

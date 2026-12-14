@@ -1,11 +1,23 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import { formatDateOnly, formatDateTime } from '@/utils/date';
 
 const props = defineProps({ account: Object });
+
+const passwordForm = useForm({
+    password: '',
+    password_confirmation: '',
+});
+
+const updatePassword = () => {
+    passwordForm.put(route('admin.accounts.password.update', props.account.id), {
+        preserveScroll: true,
+        onSuccess: () => passwordForm.reset(),
+    });
+};
 
 const initials = computed(() => props.account.name
     .trim()
@@ -47,7 +59,14 @@ const membershipStatusLabels = {
                 <div class="h-1.5 bg-gold-400"></div>
                 <div class="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
                     <div class="flex min-w-0 items-center gap-4">
-                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-aski-50 text-lg font-bold text-aski-800 ring-1 ring-inset ring-aski-100 sm:h-16 sm:w-16 sm:text-xl">
+                        <img
+                            v-if="account.profile?.avatar_url"
+                            :src="account.profile.avatar_url"
+                            :alt="account.profile.account_type === 'institution' ? `Logo ${account.name}` : `Foto profil ${account.name}`"
+                            class="h-14 w-14 shrink-0 border border-slate-200 bg-white shadow-sm sm:h-16 sm:w-16"
+                            :class="account.profile.account_type === 'institution' ? 'rounded-2xl object-contain p-1.5' : 'rounded-full object-cover'"
+                        />
+                        <div v-else class="flex h-14 w-14 shrink-0 items-center justify-center bg-aski-50 text-lg font-bold text-aski-800 ring-1 ring-inset ring-aski-100 sm:h-16 sm:w-16 sm:text-xl" :class="account.profile?.account_type === 'institution' ? 'rounded-2xl' : 'rounded-full'" aria-hidden="true">
                             {{ initials }}
                         </div>
                         <div class="min-w-0">
@@ -164,6 +183,31 @@ const membershipStatusLabels = {
                     </article>
                 </div>
                 <p v-else class="px-5 py-8 text-center text-sm text-slate-600 sm:px-6">Belum ada permohonan keanggotaan.</p>
+            </section>
+
+            <section class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="account-password-heading">
+                <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
+                    <h2 id="account-password-heading" class="text-lg font-bold text-aski-900">Ubah password Member</h2>
+                    <p class="mt-1 text-sm text-slate-600">Buat password baru dan minta Member menggunakannya untuk masuk ke akun.</p>
+                </div>
+                <form class="grid gap-5 p-5 sm:grid-cols-2 sm:p-6" @submit.prevent="updatePassword">
+                    <div>
+                        <label for="member-new-password" class="block text-sm font-semibold text-slate-800">Password baru</label>
+                        <input id="member-new-password" v-model="passwordForm.password" type="password" required autocomplete="new-password" :aria-invalid="Boolean(passwordForm.errors.password)" :aria-describedby="passwordForm.errors.password ? 'member-new-password-error member-password-help' : 'member-password-help'" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-aski-500 focus:ring-aski-500" />
+                        <p id="member-password-help" class="mt-1.5 text-xs text-slate-500">Gunakan password yang memenuhi standar keamanan sistem.</p>
+                        <p v-if="passwordForm.errors.password" id="member-new-password-error" class="mt-1.5 text-xs text-red-600">{{ passwordForm.errors.password }}</p>
+                    </div>
+                    <div>
+                        <label for="member-password-confirmation" class="block text-sm font-semibold text-slate-800">Konfirmasi password baru</label>
+                        <input id="member-password-confirmation" v-model="passwordForm.password_confirmation" type="password" required autocomplete="new-password" :aria-invalid="Boolean(passwordForm.errors.password_confirmation || passwordForm.errors.password)" :aria-describedby="passwordForm.errors.password_confirmation ? 'member-password-confirmation-error' : undefined" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-aski-500 focus:ring-aski-500" />
+                        <p v-if="passwordForm.errors.password_confirmation" id="member-password-confirmation-error" class="mt-1.5 text-xs text-red-600">{{ passwordForm.errors.password_confirmation }}</p>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="btn-primary inline-flex min-h-11 items-center justify-center" :disabled="passwordForm.processing">
+                            {{ passwordForm.processing ? 'Menyimpan…' : 'Simpan password baru' }}
+                        </button>
+                    </div>
+                </form>
             </section>
         </div>
     </AdminLayout>

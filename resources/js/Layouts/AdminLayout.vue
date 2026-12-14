@@ -1,6 +1,7 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { ref, watch, nextTick, computed } from 'vue';
+import NotificationBell from '@/Components/NotificationBell.vue';
 
 const page = usePage();
 const mobileNavOpen = ref(false);
@@ -27,7 +28,7 @@ const adminSections = [
     { id: 'summary', label: 'Ringkasan', routes: ['admin.dashboard'] },
     { id: 'membership', label: 'Keanggotaan', routes: ['admin.accounts.*', 'admin.applications.*', 'admin.membership-documents.index', 'admin.membership-documents.settings*'] },
     { id: 'finance', label: 'Keuangan', routes: ['admin.rates.*', 'admin.invoices.*', 'admin.payments.*', 'admin.payment-settings.*'] },
-    { id: 'ip', label: 'Kekayaan Intelektual', routes: ['admin.intellectual-properties.*'] },
+    { id: 'ip', label: 'Kekayaan Intelektual', routes: ['admin.intellectual-properties.*', 'admin.commercial-research-results.*'] },
     { id: 'publishing', label: 'Publikasi', routes: ['admin.documents.*', 'admin.articles.*', 'admin.site-contents.*', 'admin.organization-members.*'] },
     { id: 'help', label: 'Bantuan', routes: ['admin.faqs.*', 'admin.support-tickets.*'] },
     { id: 'reports', label: 'Laporan & Pengaturan', routes: ['admin.reports.*'] },
@@ -85,6 +86,7 @@ const sectionButtonClass = 'flex min-h-10 w-full items-center justify-between ro
                         </template>
                         <template v-else-if="section.id === 'ip'">
                             <Link :href="route('admin.intellectual-properties.index')" :class="navClass('admin.intellectual-properties.*')" :aria-current="route().current('admin.intellectual-properties.*') ? 'page' : undefined" @click="mobileNavOpen = false"><span>Data HKI</span><span v-if="route().current('admin.intellectual-properties.*')" aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-gold-400"></span></Link>
+                            <Link :href="route('admin.commercial-research-results.index')" :class="navClass('admin.commercial-research-results.*')" :aria-current="route().current('admin.commercial-research-results.*') ? 'page' : undefined" @click="mobileNavOpen = false"><span>Hasil Riset Potensi Komersil</span><span v-if="route().current('admin.commercial-research-results.*')" aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-gold-400"></span></Link>
                         </template>
                         <template v-else-if="section.id === 'publishing'">
                             <Link :href="route('admin.documents.index')" :class="navClass('admin.documents.*')" :aria-current="route().current('admin.documents.*') ? 'page' : undefined" @click="mobileNavOpen = false"><span>Dokumen Panduan</span><span v-if="route().current('admin.documents.*')" aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-gold-400"></span></Link>
@@ -104,7 +106,7 @@ const sectionButtonClass = 'flex min-h-10 w-full items-center justify-between ro
             </nav>
         </aside>
         <div class="min-w-0 flex-1 lg:ml-72">
-            <header class="flex items-center justify-between border-b border-aski-100 bg-white px-5 py-4 sm:px-8"><div><p class="text-sm text-slate-500">Selamat datang</p><p class="font-semibold text-aski-900">{{ $page.props.auth.user.name }}</p></div><Link :href="route('logout')" method="post" as="button" class="rounded-lg border border-aski-200 px-4 py-2 text-sm font-semibold text-aski-700 transition hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Keluar</Link></header>
+            <header class="flex items-center justify-between border-b border-aski-100 bg-white px-5 py-4 sm:px-8"><div><p class="text-sm text-slate-500">Selamat datang</p><p class="font-semibold text-aski-900">{{ $page.props.auth.user.name }}</p></div><div class="flex items-center gap-3"><NotificationBell role="admin" /><Link :href="route('logout')" method="post" as="button" class="rounded-lg border border-aski-200 px-4 py-2 text-sm font-semibold text-aski-700 transition hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Keluar</Link></div></header>
             <main class="px-5 py-8 sm:px-8"><div v-if="page.props.flash?.success" role="status" class="mb-6 rounded-lg border border-aski-200 bg-aski-50 px-4 py-3 text-sm font-medium text-aski-900">{{ page.props.flash.success }}</div><div v-if="page.props.flash?.error" role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ page.props.flash.error }}</div><slot /></main>
         <Teleport to="body"><div v-if="showErrorPopup" class="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4" @keydown="handlePopupKeydown"><section role="alertdialog" aria-modal="true" aria-labelledby="admin-error-popup-title" aria-describedby="admin-error-popup-message" class="w-full max-w-md rounded-2xl border border-red-100 bg-white p-6 shadow-2xl"><div class="flex items-start gap-4"><span aria-hidden="true" class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-red-50 text-xl font-bold text-red-700">!</span><div class="min-w-0 flex-1"><h2 id="admin-error-popup-title" class="text-lg font-bold text-aski-900">Permohonan belum dapat disetujui</h2><p id="admin-error-popup-message" class="mt-2 text-sm leading-6 text-slate-600">{{ errorMessage }}</p></div></div><div class="mt-6 flex justify-end"><button id="admin-error-popup-close" type="button" class="rounded-lg bg-aski-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-aski-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400" @click="closeErrorPopup">Mengerti</button></div></section></div></Teleport>
         </div>

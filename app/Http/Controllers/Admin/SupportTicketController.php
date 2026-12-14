@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SupportTicketResponseRequest;
 use App\Models\SupportTicket;
+use App\Services\InAppNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class SupportTicketController extends Controller
         ]);
     }
 
-    public function update(SupportTicketResponseRequest $request, SupportTicket $supportTicket): RedirectResponse
+    public function update(SupportTicketResponseRequest $request, SupportTicket $supportTicket, InAppNotificationService $notifications): RedirectResponse
     {
         $this->authorize('update', $supportTicket);
 
@@ -57,6 +58,10 @@ class SupportTicketController extends Controller
                 'responded_at' => $data['status'] === SupportTicket::STATUS_ANSWERED ? now() : $ticket->responded_at,
             ]);
         });
+
+        if ($data['status'] === SupportTicket::STATUS_ANSWERED) {
+            $notifications->member($supportTicket->user, 'support_updates', 'Admin menjawab tiket bantuan', 'Ada jawaban baru untuk tiket “'.$supportTicket->subject.'”.', route('member.support.show', $supportTicket, false));
+        }
 
         return redirect()->route('admin.support-tickets.show', $supportTicket)->with('success', 'Tiket bantuan berhasil diperbarui.');
     }

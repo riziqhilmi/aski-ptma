@@ -16,6 +16,7 @@ class MembershipApplication extends Model
     public const REVISION = 'revision';
     public const APPROVED_WAITING_PAYMENT = 'approved_waiting_payment';
     public const REJECTED = 'rejected';
+    public const CANCELLED = 'cancelled';
     public const COMPLETED = 'completed';
     public const TYPE_NEW = 'new';
     public const TYPE_RENEWAL = 'renewal';
@@ -31,6 +32,6 @@ class MembershipApplication extends Model
 
     public static function statusLabels(): array
     {
-        return [self::SUBMITTED => 'Diajukan', self::REVISION => 'Perlu revisi', self::APPROVED_WAITING_PAYMENT => 'Disetujui - menunggu pembayaran', self::REJECTED => 'Ditolak', self::COMPLETED => 'Selesai'];
+        return [self::SUBMITTED => 'Diajukan', self::REVISION => 'Perlu revisi', self::APPROVED_WAITING_PAYMENT => 'Disetujui - menunggu pembayaran', self::REJECTED => 'Ditolak', self::CANCELLED => 'Dibatalkan', self::COMPLETED => 'Selesai'];
     }
 }

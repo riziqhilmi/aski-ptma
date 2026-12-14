@@ -42,6 +42,14 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer));
 
 const typeLabel = (type) => ({ individual: 'Individu', institution: 'Institusi' }[type] || 'Belum dipilih');
 const completionLabel = (status) => status === 'lengkap' ? 'Lengkap' : 'Belum lengkap';
+const initials = (name) => (name || 'M')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase();
 </script>
 
 <template>
@@ -118,9 +126,21 @@ const completionLabel = (status) => status === 'lengkap' ? 'Lengkap' : 'Belum le
                             <tbody class="divide-y divide-slate-100">
                                 <tr v-for="account in accounts.data" :key="account.id" class="transition-colors hover:bg-slate-50/80">
                                     <td class="px-4 py-3 sm:px-5 sm:py-3.5">
-                                        <div class="min-w-0">
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <img
+                                                v-if="account.avatar_url"
+                                                :src="account.avatar_url"
+                                                :alt="account.account_type === 'institution' ? `Logo ${account.name}` : `Foto profil ${account.name}`"
+                                                class="h-11 w-11 shrink-0 border border-slate-200 bg-white shadow-sm"
+                                                :class="account.account_type === 'institution' ? 'rounded-xl object-contain p-1' : 'rounded-full object-cover'"
+                                            />
+                                            <div v-else class="flex h-11 w-11 shrink-0 items-center justify-center border border-aski-100 bg-aski-50 text-sm font-bold text-aski-800" :class="account.account_type === 'institution' ? 'rounded-xl' : 'rounded-full'" aria-hidden="true">
+                                                {{ initials(account.name) }}
+                                            </div>
+                                            <div class="min-w-0">
                                             <p class="max-w-[22rem] truncate font-semibold text-slate-900">{{ account.name }}</p>
                                             <p class="mt-0.5 max-w-[22rem] truncate text-xs text-slate-500">{{ account.email }}</p>
+                                            </div>
                                         </div>
                                     </td>
                                     <td class="px-4 py-3 text-slate-700 sm:px-5 sm:py-3.5">{{ typeLabel(account.account_type) }}</td>

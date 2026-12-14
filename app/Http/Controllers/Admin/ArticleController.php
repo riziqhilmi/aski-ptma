@@ -47,7 +47,7 @@ class ArticleController extends Controller
             ? $request->file('cover_image')->store('article-images', 'local')
             : null;
 
-        Article::create([
+        $article = Article::create([
             'author_id' => $request->user()->id,
             'title' => $data['title'],
             'slug' => $this->uniqueSlug($data['slug'] ?? $data['title']),

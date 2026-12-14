@@ -10,8 +10,7 @@ const options = [
     ['membership_updates', 'Update keanggotaan', 'Status permohonan, masa aktif, dan riwayat keanggotaan.'],
     ['invoice_updates', 'Update tagihan', 'Informasi tagihan baru dan perubahan status tagihan.'],
     ['payment_updates', 'Update pembayaran', 'Status bukti pembayaran yang dikirim ke Admin.'],
-    ['document_updates', 'Update dokumen', 'Dokumen, pedoman, sertifikat, atau kartu yang tersedia.'],
-    ['news_updates', 'Berita ASKI-PTMA', 'Informasi publikasi berita terbaru dari ASKI-PTMA.'],
+    ['support_updates', 'Update bantuan', 'Jawaban Admin atas tiket bantuan yang Anda kirim.'],
 ];
 
 const accountType = (type) => type === 'institution' ? 'Institusi' : type === 'individual' ? 'Individu' : 'Belum dipilih';
@@ -62,7 +61,7 @@ const submit = () => form.put(route('member.settings.notifications.update'), { p
 
                 <div class="mx-5 mt-5 flex gap-3 rounded-xl border border-gold-400 bg-gold-100 p-4 text-sm text-aski-900 sm:mx-6" role="note">
                     <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0 text-aski-800" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 10 2Zm0 11.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" clip-rule="evenodd"/></svg>
-                    <p><span class="font-semibold">Catatan:</span> pilihan ini tersimpan sebagai preferensi akun. Pengiriman notifikasi otomatis untuk kategori di bawah belum aktif, sehingga mengubah pilihan belum mengubah pesan yang dikirim sistem.</p>
+                    <p><span class="font-semibold">Catatan:</span> notifikasi ditampilkan di dalam aplikasi. Pilih kategori yang ingin Anda terima; email atau WhatsApp tidak dikirim.</p>
                 </div>
 
                 <div class="divide-y divide-slate-100 px-5 sm:px-6">

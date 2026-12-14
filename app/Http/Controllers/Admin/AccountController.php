@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AdminMemberPasswordUpdateRequest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,6 +19,45 @@ class AccountController extends Controller
         $type = $request->string('type')->toString();
         $status = $request->string('status')->toString();
         $search = trim((string) $request->query('q', ''));
+        $completeProfile = static function (Builder $profile): void {
+            $profile->whereIn('account_type', ['individual', 'institution'])
+                ->whereRaw("TRIM(COALESCE(phone, '')) <> ''")
+                ->whereRaw("TRIM(COALESCE(address, '')) <> ''")
+                ->where(function (Builder $types): void {
+                    $types->where('account_type', 'individual')
+                        ->orWhere(function (Builder $institution): void {
+                            $institution->where('account_type', 'institution')
+                                ->whereRaw("TRIM(COALESCE(institution_name, '')) <> ''")
+                                ->whereRaw("TRIM(COALESCE(responsible_name, '')) <> ''")
+                                ->whereIn('sentra_status', ['mandiri', 'lppm', 'lembaga_lain'])
+                                ->where(function (Builder $sentra): void {
+                                    $sentra->where('sentra_status', '!=', 'lembaga_lain')
+                                        ->orWhereRaw("TRIM(COALESCE(sentra_institution_name, '')) <> ''");
+                                });
+                        });
+                });
+        };
+        $incompleteProfile = static function (Builder $profile): void {
+            $profile->where(function (Builder $missing): void {
+                $missing->whereNull('account_type')
+                    ->orWhereNotIn('account_type', ['individual', 'institution'])
+                    ->orWhereRaw("TRIM(COALESCE(phone, '')) = ''")
+                    ->orWhereRaw("TRIM(COALESCE(address, '')) = ''")
+                    ->orWhere(function (Builder $institution): void {
+                        $institution->where('account_type', 'institution')
+                            ->where(function (Builder $details): void {
+                                $details->whereRaw("TRIM(COALESCE(institution_name, '')) = ''")
+                                    ->orWhereRaw("TRIM(COALESCE(responsible_name, '')) = ''")
+                                    ->orWhereNull('sentra_status')
+                                    ->orWhereNotIn('sentra_status', ['mandiri', 'lppm', 'lembaga_lain'])
+                                    ->orWhere(function (Builder $otherSentra): void {
+                                        $otherSentra->where('sentra_status', 'lembaga_lain')
+                                            ->whereRaw("TRIM(COALESCE(sentra_institution_name, '')) = ''");
+                                    });
+                            });
+                    });
+            });
+        };
 
         $accounts = User::query()
             ->where('role', 'member')
@@ -28,34 +71,13 @@ class AccountController extends Controller
             })
             ->when(in_array($type, ['individual', 'institution'], true), fn ($query) => $query->whereHas('memberProfile', fn ($profile) => $profile->where('account_type', $type)))
             ->when($type === 'unselected', fn ($query) => $query->whereDoesntHave('memberProfile'))
-            ->when($status === 'belum_lengkap', function ($query): void {
-                $query->where(function ($accounts): void {
+            ->when($status === 'belum_lengkap', function ($query) use ($incompleteProfile): void {
+                $query->where(function (Builder $accounts) use ($incompleteProfile): void {
                     $accounts->whereDoesntHave('memberProfile')
-                        ->orWhereHas('memberProfile', function ($profile): void {
-                            $profile->whereNull('account_type')
-                                ->orWhereNull('phone')
-                                ->orWhereNull('address')
-                                ->orWhere(function ($institution): void {
-                                    $institution->where('account_type', 'institution')
-                                        ->where(function ($missing): void {
-                                            $missing->whereNull('institution_name')->orWhereNull('responsible_name');
-                                        });
-                                });
-                        });
+                        ->orWhereHas('memberProfile', $incompleteProfile);
                 });
             })
-            ->when($status === 'lengkap', function ($query): void {
-                $query->whereHas('memberProfile', function ($profile): void {
-                    $profile->whereNotNull('account_type')->whereNotNull('phone')->whereNotNull('address')
-                        ->where(function ($types): void {
-                            $types->where('account_type', 'individual')
-                                ->orWhere(function ($institution): void {
-                                    $institution->where('account_type', 'institution')
-                                        ->whereNotNull('institution_name')->whereNotNull('responsible_name');
-                                });
-                        });
-                });
-            })
+            ->when($status === 'lengkap', fn ($query) => $query->whereHas('memberProfile', $completeProfile))
             ->latest()
             ->paginate(10)
             ->withQueryString()
@@ -64,6 +86,7 @@ class AccountController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'account_type' => $user->memberProfile?->account_type,
+                'avatar_url' => $user->memberProfile?->avatar_url,
                 'completion_status' => $user->memberProfile?->completion_status ?? 'belum lengkap',
             ]);
 
@@ -105,5 +128,14 @@ class AccountController extends Controller
                 'membership_documents' => $user->issuedMembershipDocuments->sortByDesc('issued_at')->values(),
             ],
         ]);
+    }
+
+    public function updatePassword(AdminMemberPasswordUpdateRequest $request, User $user): RedirectResponse
+    {
+        $user->forceFill([
+            'password' => Hash::make($request->validated('password')),
+        ])->save();
+
+        return to_route('admin.accounts.show', $user)->with('success', 'Password Member berhasil diperbarui.');
     }
 }

@@ -51,6 +51,14 @@ class MembershipDocumentController extends Controller
             }, $filename, ['Content-Type' => 'application/pdf']);
         }
 
+        if ($document->type === IssuedMembershipDocument::CERTIFICATE) {
+            $pdf = $documents->refreshCertificate($document);
+
+            return response()->streamDownload(static function () use ($pdf) {
+                echo $pdf;
+            }, $filename, ['Content-Type' => 'application/pdf']);
+        }
+
         return Storage::disk('local')->download($document->file_path, $filename);
     }
 
@@ -62,6 +70,13 @@ class MembershipDocumentController extends Controller
 
         if ($document->type === IssuedMembershipDocument::CARD) {
             return response($documents->renderCardPdf($document->snapshot ?? []), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $filename),
+            ]);
+        }
+
+        if ($document->type === IssuedMembershipDocument::CERTIFICATE) {
+            return response($documents->refreshCertificate($document), 200, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $filename),
             ]);

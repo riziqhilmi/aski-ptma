@@ -45,7 +45,7 @@ class DashboardController extends Controller
             ->latest('ends_at')
             ->first();
         $latestApplication = MembershipApplication::where('user_id', $user->id)
-            ->latest('submitted_at')
+            ->latest('id')
             ->first();
         $unpaidInvoice = $user->invoices()->where('status', Invoice::UNPAID)->latest()->first();
         $nextAction = match (true) {
