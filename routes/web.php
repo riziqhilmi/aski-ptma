@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\SiteContentController as AdminSiteContentController;
 use App\Http\Controllers\Admin\OrganizationMemberController as AdminOrganizationMemberController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Member\InvoiceController as MemberInvoiceController;
@@ -78,6 +79,8 @@ Route::get('/data-hki/export', [PublicDirectoryController::class, 'exportIntelle
 Route::get('/verifikasi-invoice/{token}', [PublicInvoiceController::class, 'show'])->where('token', '[a-f0-9]{64}')->name('public.invoices.show');
 Route::get('/verifikasi-sertifikat/{token}', [PublicMembershipCertificateController::class, 'show'])->where('token', '[a-f0-9]{64}')->name('public.membership-certificates.show');
 Route::get('/verifikasi-sertifikat/{token}/unduh', [PublicMembershipCertificateController::class, 'download'])->where('token', '[a-f0-9]{64}')->name('public.membership-certificates.download');
+Route::get('/verifikasi-kartu/{token}', [PublicMembershipCertificateController::class, 'show'])->where('token', '[a-f0-9]{64}')->name('public.membership-cards.show');
+Route::get('/verifikasi-kartu/{token}/unduh', [PublicMembershipCertificateController::class, 'downloadCard'])->where('token', '[a-f0-9]{64}')->name('public.membership-cards.download');
 
 Route::get('/dashboard', function () {
     return auth()->user()->role === 'admin'
@@ -90,6 +93,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+    Route::get('/profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile/password', [AdminProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
     Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
     Route::get('/accounts/{user}', [AccountController::class, 'show'])->name('accounts.show');
     Route::put('/accounts/{user}/password', [AccountController::class, 'updatePassword'])->name('accounts.password.update');
@@ -114,11 +119,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/intellectual-properties/import-template', [AdminIntellectualPropertyController::class, 'importTemplate'])->name('intellectual-properties.import-template');
     Route::post('/intellectual-properties/import', [AdminIntellectualPropertyController::class, 'import'])->name('intellectual-properties.import');
     Route::get('/intellectual-properties', [AdminIntellectualPropertyController::class, 'index'])->name('intellectual-properties.index');
+    Route::get('/intellectual-properties/{intellectualProperty}/edit', [AdminIntellectualPropertyController::class, 'edit'])->name('intellectual-properties.edit');
+    Route::put('/intellectual-properties/{intellectualProperty}', [AdminIntellectualPropertyController::class, 'update'])->name('intellectual-properties.update');
     Route::get('/intellectual-properties/{intellectualProperty}', [AdminIntellectualPropertyController::class, 'show'])->name('intellectual-properties.show');
     Route::get('/commercial-research-results', [AdminCommercialResearchResultController::class, 'index'])->name('commercial-research-results.index');
     Route::get('/commercial-research-results/export', [AdminCommercialResearchResultController::class, 'export'])->name('commercial-research-results.export');
     Route::get('/commercial-research-results/import-template', [AdminCommercialResearchResultController::class, 'importTemplate'])->name('commercial-research-results.import-template');
     Route::post('/commercial-research-results/import', [AdminCommercialResearchResultController::class, 'import'])->name('commercial-research-results.import');
+    Route::get('/commercial-research-results/{commercialResearchResult}/edit', [AdminCommercialResearchResultController::class, 'edit'])->name('commercial-research-results.edit');
+    Route::put('/commercial-research-results/{commercialResearchResult}', [AdminCommercialResearchResultController::class, 'update'])->name('commercial-research-results.update');
     Route::get('/commercial-research-results/{commercialResearchResult}', [AdminCommercialResearchResultController::class, 'show'])->name('commercial-research-results.show');
     Route::get('/documents/{document}/download', [AdminDocumentController::class, 'download'])->name('documents.download');
     Route::get('/membership-documents', [AdminMembershipDocumentController::class, 'index'])->name('membership-documents.index');
@@ -132,6 +141,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/site-contents/{siteContent}/edit', [AdminSiteContentController::class, 'edit'])->name('site-contents.edit');
     Route::put('/site-contents/{siteContent}', [AdminSiteContentController::class, 'update'])->name('site-contents.update');
     Route::resource('organization-members', AdminOrganizationMemberController::class)->except(['show']);
+    Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export');
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
     Route::resource('faqs', AdminFaqController::class)->except(['show']);
     Route::get('/support-tickets', [AdminSupportTicketController::class, 'index'])->name('support-tickets.index');

@@ -33,7 +33,11 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Reset Password" />
+        <Head title="Atur Ulang Kata Sandi" />
+
+        <div class="mb-5 text-sm leading-6 text-gray-600">
+            Buat kata sandi baru untuk akun Anda. Gunakan kata sandi yang kuat dan belum pernah digunakan.
+        </div>
 
         <form @submit.prevent="submit">
             <div>
@@ -53,7 +57,7 @@ const submit = () => {
             </div>
 
             <div class="mt-4">
-                <InputLabel for="password" value="Password" />
+                <InputLabel for="password" value="Kata Sandi Baru" />
 
                 <TextInput
                     id="password"
@@ -68,7 +72,7 @@ const submit = () => {
             </div>
 
             <div class="mt-4">
-                <InputLabel for="password_confirmation" value="Confirm Password" />
+                <InputLabel for="password_confirmation" value="Konfirmasi Kata Sandi Baru" />
 
                 <TextInput
                     id="password_confirmation"
@@ -84,7 +88,7 @@ const submit = () => {
 
             <div class="flex items-center justify-end mt-4">
                 <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Reset Password
+                    {{ form.processing ? 'Menyimpan…' : 'Simpan Kata Sandi Baru' }}
                 </PrimaryButton>
             </div>
         </form>

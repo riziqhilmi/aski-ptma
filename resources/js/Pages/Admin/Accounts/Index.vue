@@ -29,7 +29,7 @@ watch(searchTerm, (value) => {
     window.clearTimeout(searchTimer);
     if (value === (props.filters.q || '')) return;
 
-    searchTimer = window.setTimeout(applyFilters, 450);
+    searchTimer = window.setTimeout(applyFilters, 1000);
 });
 
 watch(() => props.filters, (filters) => {
@@ -55,8 +55,8 @@ const initials = (name) => (name || 'M')
 <template>
     <Head title="Manajemen Akun" />
     <AdminLayout>
-        <div class="mx-auto w-full max-w-7xl">
-            <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="mx-auto min-w-0 w-full max-w-7xl">
+            <header class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.14em] text-aski-700">Keanggotaan</p>
                     <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">Manajemen Akun</h1>
@@ -70,8 +70,8 @@ const initials = (name) => (name || 'M')
                 </div>
             </header>
 
-            <form class="mt-5 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:p-3" @submit.prevent>
-                <div class="grid grid-cols-[minmax(0,1.1fr)_minmax(6rem,.9fr)_minmax(7rem,1fr)] items-center gap-2 lg:grid-cols-[minmax(14rem,1fr)_10rem_13rem]">
+            <form class="mt-5 min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-3" @submit.prevent>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(8rem,.9fr)_minmax(9rem,1fr)] lg:grid-cols-[minmax(14rem,1fr)_10rem_13rem]">
                     <div class="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 transition-colors focus-within:border-aski-500 sm:px-3">
                         <label for="account-search" class="sr-only">Cari nama, email, atau nomor anggota</label>
                         <span id="account-search-help" class="sr-only">Pencarian otomatis setelah Anda berhenti mengetik.</span>
@@ -80,7 +80,7 @@ const initials = (name) => (name || 'M')
                     </div>
                     <div>
                         <label for="account-type-filter" class="sr-only">Tipe akun</label>
-                        <select id="account-type-filter" v-model="typeFilter" name="type" class="min-h-10 w-full min-w-0 rounded-lg border-slate-200 px-1.5 text-xs focus:border-aski-500 focus:ring-aski-500 sm:px-2.5 sm:text-sm" @change="applyFilters">
+                        <select id="account-type-filter" v-model="typeFilter" name="type" class="min-h-11 w-full min-w-0 rounded-lg border-slate-200 px-3 text-sm focus:border-aski-500 focus:ring-aski-500" @change="applyFilters">
                             <option value="">Semua tipe</option>
                             <option value="individual">Individu</option>
                             <option value="institution">Institusi</option>
@@ -89,7 +89,7 @@ const initials = (name) => (name || 'M')
                     </div>
                     <div>
                         <label for="account-status-filter" class="sr-only">Kelengkapan profil</label>
-                        <select id="account-status-filter" v-model="statusFilter" name="status" class="min-h-10 w-full min-w-0 rounded-lg border-slate-200 px-1.5 text-xs focus:border-aski-500 focus:ring-aski-500 sm:px-2.5 sm:text-sm" @change="applyFilters">
+                        <select id="account-status-filter" v-model="statusFilter" name="status" class="min-h-11 w-full min-w-0 rounded-lg border-slate-200 px-3 text-sm focus:border-aski-500 focus:ring-aski-500" @change="applyFilters">
                             <option value="">Semua status</option>
                             <option value="belum_lengkap">Belum lengkap</option>
                             <option value="lengkap">Lengkap</option>
@@ -105,7 +105,7 @@ const initials = (name) => (name || 'M')
                 </Link>
             </form>
 
-            <section class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="accounts-list-heading">
+            <section class="mt-5 min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:mt-6" aria-labelledby="accounts-list-heading">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
                     <div>
                         <h2 id="accounts-list-heading" class="font-semibold text-aski-900">Daftar Member</h2>
@@ -113,7 +113,29 @@ const initials = (name) => (name || 'M')
                     </div>
                 </div>
 
-                <div v-if="accounts.data.length" tabindex="0" role="region" aria-label="Tabel akun Member, geser horizontal untuk melihat semua kolom" class="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-aski-700">
+                <div v-if="accounts.data.length" class="divide-y divide-slate-100 sm:hidden">
+                    <article v-for="account in accounts.data" :key="account.id" class="flex min-w-0 items-start gap-3 p-4">
+                        <img
+                            v-if="account.avatar_url"
+                            :src="account.avatar_url"
+                            :alt="account.account_type === 'institution' ? `Logo ${account.name}` : `Foto profil ${account.name}`"
+                            class="h-12 w-12 shrink-0 border border-slate-200 bg-white shadow-sm"
+                            :class="account.account_type === 'institution' ? 'rounded-xl object-contain p-1' : 'rounded-full object-cover'"
+                        />
+                        <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center border border-aski-100 bg-aski-50 text-sm font-bold text-aski-800" :class="account.account_type === 'institution' ? 'rounded-xl' : 'rounded-full'" aria-hidden="true">{{ initials(account.name) }}</div>
+                        <div class="min-w-0 flex-1">
+                            <p class="break-words text-sm font-semibold leading-5 text-slate-900">{{ account.name }}</p>
+                            <p class="mt-0.5 break-all text-xs text-slate-500">{{ account.email }}</p>
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{{ typeLabel(account.account_type) }}</span>
+                                <StatusBadge :status="account.completion_status === 'lengkap' ? 'complete' : 'incomplete'" :label="completionLabel(account.completion_status)" />
+                            </div>
+                            <Link :href="route('admin.accounts.show', account.id)" class="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-aski-200 px-3 py-2 text-sm font-semibold text-aski-700 transition hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Lihat detail <span aria-hidden="true" class="ml-1">→</span></Link>
+                        </div>
+                    </article>
+                </div>
+
+                <div v-if="accounts.data.length" tabindex="0" role="region" aria-label="Tabel akun Member, geser horizontal untuk melihat semua kolom" class="hidden overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-aski-700 sm:block">
                     <table class="w-full min-w-[620px] text-left text-sm">
                             <thead class="border-b border-slate-200 bg-aski-50/70 text-xs uppercase tracking-wide text-aski-800">
                                 <tr>

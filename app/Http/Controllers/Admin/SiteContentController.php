@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SiteContentRequest;
 use App\Models\SiteContent;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,15 +25,25 @@ class SiteContentController extends Controller
     {
         return Inertia::render('Admin/SiteContents/Form', [
             'content' => $siteContent,
+            'logoUrl' => $siteContent->key === SiteContent::KEY_PROFILE && filled($siteContent->metadata['logo_path'] ?? null)
+                ? asset('storage/'.ltrim($siteContent->metadata['logo_path'], '/'))
+                : null,
         ]);
     }
 
     public function update(SiteContentRequest $request, SiteContent $siteContent): RedirectResponse
     {
+        $validated = $request->validated();
+        $metadata = array_merge($siteContent->metadata ?? [], $validated['metadata'] ?? []);
+
+        if ($request->hasFile('logo') && $siteContent->key === SiteContent::KEY_PROFILE) {
+            $metadata['logo_path'] = $request->file('logo')->store('site-content', 'public');
+        }
+
         $siteContent->update([
-            'title' => $request->validated('title'),
-            'body' => $request->validated('body'),
-            'metadata' => $request->validated('metadata') ?? [],
+            'title' => $validated['title'],
+            'body' => $validated['body'] ?? null,
+            'metadata' => $metadata,
             'updated_by' => $request->user()->id,
         ]);
 

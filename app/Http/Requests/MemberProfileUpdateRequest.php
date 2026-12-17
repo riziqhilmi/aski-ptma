@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Contracts\Validation\Validator;
 
 class MemberProfileUpdateRequest extends FormRequest
 {
@@ -29,6 +30,21 @@ class MemberProfileUpdateRequest extends FormRequest
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $user = $this->user();
+            $currentAccountType = $user?->memberProfile?->account_type;
+
+            if (
+                $user?->hasVerifiedMembershipPayment()
+                && $this->input('account_type') !== $currentAccountType
+            ) {
+                $validator->errors()->add('account_type', 'Tipe akun terkunci setelah pembayaran keanggotaan terverifikasi.');
+            }
+        });
     }
 
     public function messages(): array

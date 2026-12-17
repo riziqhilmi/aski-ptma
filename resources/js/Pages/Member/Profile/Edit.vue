@@ -4,7 +4,7 @@ import { computed, onUnmounted, ref } from 'vue';
 import MemberLayout from '@/Layouts/MemberLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 
-const props = defineProps({ user: Object, profile: Object });
+const props = defineProps({ user: Object, profile: Object, accountTypeLocked: Boolean });
 
 const fileInputRef = ref(null);
 const previewUrl = ref(null);
@@ -212,15 +212,16 @@ const submit = () => {
                         <legend class="sr-only">Pilih tipe akun</legend>
                         <div class="grid gap-3 sm:grid-cols-2">
                             <label class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-aski-500" :class="form.account_type === 'individual' ? 'border-aski-600 bg-aski-50 text-aski-900' : 'border-slate-200 hover:border-slate-300'">
-                                <input v-model="form.account_type" value="individual" type="radio" name="account_type" required aria-required="true" class="text-aski-700 focus:ring-aski-500" />
+                                <input v-model="form.account_type" value="individual" type="radio" name="account_type" required aria-required="true" :disabled="accountTypeLocked" class="text-aski-700 focus:ring-aski-500 disabled:cursor-not-allowed disabled:opacity-60" />
                                 <span><span class="block text-sm font-semibold">Individu</span><span class="mt-0.5 block text-xs text-slate-500">Keanggotaan atas nama perorangan</span></span>
                             </label>
                             <label class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-aski-500" :class="form.account_type === 'institution' ? 'border-aski-600 bg-aski-50 text-aski-900' : 'border-slate-200 hover:border-slate-300'">
-                                <input v-model="form.account_type" value="institution" type="radio" name="account_type" required aria-required="true" class="text-aski-700 focus:ring-aski-500" />
+                                <input v-model="form.account_type" value="institution" type="radio" name="account_type" required aria-required="true" :disabled="accountTypeLocked" class="text-aski-700 focus:ring-aski-500 disabled:cursor-not-allowed disabled:opacity-60" />
                                 <span><span class="block text-sm font-semibold">Institusi</span><span class="mt-0.5 block text-xs text-slate-500">Keanggotaan atas nama lembaga</span></span>
                             </label>
                         </div>
                         <p v-if="form.errors.account_type" id="account-type-error" class="mt-2 text-xs text-red-600">{{ form.errors.account_type }}</p>
+                        <p v-if="accountTypeLocked" class="mt-3 text-sm text-slate-600">Tipe akun dikunci karena pembayaran keanggotaan telah terverifikasi. Untuk koreksi, silakan hubungi Admin.</p>
                     </fieldset>
 
                     <div v-if="form.account_type === 'institution'" class="mt-5 grid gap-5 rounded-xl bg-slate-50 p-4 sm:grid-cols-2 sm:p-5">

@@ -244,7 +244,22 @@ class MemberIntellectualPropertiesImport implements ToCollection
     {
         $header = mb_strtolower(trim($header));
         $header = preg_replace('/[^\pL\pN]+/u', '_', $header) ?? '';
-        return trim($header, '_');
+        $header = trim($header, '_');
+
+        return [
+            'judul' => 'title',
+            'tanggal_permohonan' => 'filing_date',
+            'tgl_permohonan' => 'filing_date',
+            'pencipta' => 'inventor',
+            'nama_inventor' => 'inventor',
+            'pemegang' => 'pemegang_paten',
+            'pemegang_hak' => 'pemegang_paten',
+            'nomor_publikasi' => 'no_publikasi',
+            'tanggal_publikasi' => 'tgl_publikasi',
+            'tanggal_registrasi' => 'tgl_registrasi',
+            'nomor_registrasi' => 'no_registrasi',
+            'tanggal_penerimaan' => 'reception_date',
+        ][$header] ?? $header;
     }
 
     public function counts(): array

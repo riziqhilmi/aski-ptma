@@ -25,19 +25,19 @@ const filter = (event) => {
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <p class="text-sm font-semibold text-aski-700">DOKUMEN</p>
-                <h1 class="mt-1 text-3xl font-bold text-aski-900">Kelola Dokumen</h1>
+                <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">Kelola Dokumen</h1>
             </div>
-            <Link :href="route('admin.documents.create')" class="btn-primary inline-flex min-h-11 items-center justify-center">Tambah Dokumen</Link>
+            <Link :href="route('admin.documents.create')" class="btn-primary inline-flex min-h-11 w-full items-center justify-center sm:w-auto">Tambah Dokumen</Link>
         </div>
 
         <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
             <label class="sr-only" for="document-category-filter">Filter kategori dokumen</label>
-            <select id="document-category-filter" name="category" :value="filters.category" class="min-h-10 w-full rounded-lg border-slate-200 bg-white text-sm focus:border-aski-500 focus:ring-aski-500 sm:w-52" @change="filter">
+            <select id="document-category-filter" name="category" :value="filters.category" class="min-h-11 w-full rounded-lg border-slate-200 bg-white text-sm focus:border-aski-500 focus:ring-aski-500 sm:w-52" @change="filter">
                 <option value="">Semua kategori</option>
                 <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
             </select>
             <label class="sr-only" for="document-status-filter">Filter status dokumen</label>
-            <select id="document-status-filter" name="status" :value="filters.status" class="min-h-10 w-full rounded-lg border-slate-200 bg-white text-sm focus:border-aski-500 focus:ring-aski-500 sm:w-44" @change="filter">
+            <select id="document-status-filter" name="status" :value="filters.status" class="min-h-11 w-full rounded-lg border-slate-200 bg-white text-sm focus:border-aski-500 focus:ring-aski-500 sm:w-44" @change="filter">
                 <option value="">Semua status</option>
                 <option value="draft">Draft</option>
                 <option value="published">Terbit</option>
@@ -46,7 +46,21 @@ const filter = (event) => {
 
         <section class="card mt-5 overflow-hidden">
             <div class="border-b border-slate-100 px-5 py-4 sm:px-6"><h2 class="font-semibold text-aski-900">Daftar Dokumen</h2><p class="mt-1 text-sm text-slate-500">{{ documents.from || 0 }}–{{ documents.to || 0 }} dari {{ documents.total }} dokumen</p></div>
-            <div tabindex="0" role="region" aria-label="Tabel dokumen, gunakan gulir horizontal untuk melihat kolom lain" class="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+            <div class="divide-y divide-slate-100 sm:hidden">
+                <article v-for="document in documents.data" :key="`mobile-${document.id}`" class="space-y-3 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <h3 class="min-w-0 break-words font-semibold text-aski-900">{{ document.title }}</h3>
+                        <StatusBadge class="shrink-0" :status="document.status" :label="document.status_label" />
+                    </div>
+                    <dl class="grid grid-cols-2 gap-3 text-sm">
+                        <div><dt class="text-xs font-medium text-slate-500">Kategori</dt><dd class="mt-1 break-words text-slate-800">{{ document.category_label }}</dd></div>
+                        <div><dt class="text-xs font-medium text-slate-500">Uploader</dt><dd class="mt-1 break-words text-slate-800">{{ document.uploader?.name || '—' }}</dd></div>
+                    </dl>
+                    <Link :href="route('admin.documents.show', document.id)" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-aski-200 font-semibold text-aski-700 hover:bg-aski-50">Lihat detail</Link>
+                </article>
+                <p v-if="documents.data.length === 0" class="px-4 py-10 text-center text-slate-500">Belum ada dokumen.</p>
+            </div>
+            <div tabindex="0" role="region" aria-label="Tabel dokumen, gunakan gulir horizontal untuk melihat kolom lain" class="hidden overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700 sm:block">
             <table class="min-w-full divide-y divide-slate-100 text-left text-sm">
                 <thead class="bg-aski-50 text-aski-900">
                     <tr>

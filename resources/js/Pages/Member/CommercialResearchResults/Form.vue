@@ -1,10 +1,15 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import MemberLayout from '@/Layouts/MemberLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import InputError from '@/Components/InputError.vue';
 
-const props = defineProps({ record: Object });
+const props = defineProps({ record: Object, adminMode: { type: Boolean, default: false } });
 const isEditing = Boolean(props.record);
+const returnRoute = props.adminMode ? 'admin.commercial-research-results' : 'member.commercial-research-results';
+const returnHref = props.adminMode && isEditing
+    ? route('admin.commercial-research-results.show', props.record.id)
+    : route(`${returnRoute}.index`);
 const form = useForm({
     title: props.record?.title ?? '',
     research_year: props.record?.research_year ?? new Date().getFullYear(),
@@ -16,7 +21,7 @@ const form = useForm({
 
 const submit = () => {
     if (isEditing) {
-        form.put(route('member.commercial-research-results.update', props.record.id));
+        form.put(route(`${returnRoute}.update`, props.record.id));
     } else {
         form.post(route('member.commercial-research-results.store'));
     }
@@ -25,9 +30,9 @@ const submit = () => {
 
 <template>
     <Head :title="isEditing ? 'Ubah Hasil Riset' : 'Tambah Hasil Riset'" />
-    <MemberLayout>
+    <component :is="adminMode ? AdminLayout : MemberLayout">
         <div class="mx-auto max-w-4xl space-y-5">
-            <Link :href="route('member.commercial-research-results.index')" class="inline-flex min-h-9 items-center text-sm font-semibold text-aski-700 hover:text-aski-900">← Kembali ke hasil riset</Link>
+            <Link :href="returnHref" class="inline-flex min-h-9 items-center text-sm font-semibold text-aski-700 hover:text-aski-900">← Kembali ke hasil riset</Link>
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
                 <header class="mb-6 border-b border-slate-100 pb-5">
                     <p class="text-xs font-bold uppercase tracking-[0.14em] text-aski-700">Hasil Riset Potensi Komersil</p>
@@ -71,10 +76,10 @@ const submit = () => {
                     <p class="text-xs text-slate-500"><span class="font-bold text-red-600">*</span> Wajib diisi. Data ini hanya terlihat pada akun Anda.</p>
                     <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
                         <button type="submit" class="btn-primary min-h-11" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : 'Simpan hasil riset' }}</button>
-                        <Link :href="route('member.commercial-research-results.index')" class="inline-flex min-h-11 items-center rounded-lg border border-aski-200 px-4 text-sm font-semibold text-aski-700 hover:bg-aski-50">Batal</Link>
+                        <Link :href="returnHref" class="inline-flex min-h-11 items-center rounded-lg border border-aski-200 px-4 text-sm font-semibold text-aski-700 hover:bg-aski-50">Batal</Link>
                     </div>
                 </form>
             </section>
         </div>
-    </MemberLayout>
+    </component>
 </template>

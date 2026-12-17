@@ -15,8 +15,8 @@ defineProps({ profile: Object, visionMission: Object, organizationMembers: Array
                     <h1 class="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">{{ profile.title }}</h1>
                     <p class="mt-4 max-w-2xl text-base leading-7 text-aski-100">Mengenal ASKI-PTMA, arah organisasi, dan para pengurus.</p>
                 </div>
-                <div class="hidden rounded-3xl border border-white/15 bg-white/10 p-5 sm:block">
-                    <img src="/images/logo-aski.png" alt="Logo ASKI-PTMA" class="h-24 w-24 object-contain" />
+                <div class="mx-auto grid h-32 w-32 place-items-center rounded-3xl border border-white/15 bg-white/10 p-5 sm:h-36 sm:w-36 lg:mx-0">
+                    <img :src="profile.metadata?.logo_url || '/images/logo-aski.png'" :alt="profile.metadata?.logo_url ? `Logo ${profile.title}` : 'Logo ASKI-PTMA'" class="max-h-full max-w-full object-contain" />
                 </div>
             </div>
         </section>

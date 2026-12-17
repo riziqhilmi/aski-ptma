@@ -14,12 +14,13 @@ class CommercialResearchResultPolicy
 
     public function create(User $user): bool
     {
-        return $user->role === 'member';
+        return $user->role === 'member' && $user->hasVerifiedMembershipPayment();
     }
 
     public function update(User $user, CommercialResearchResult $result): bool
     {
-        return $user->role === 'member' && $result->user_id === $user->id;
+        return $user->role === 'admin'
+            || ($user->role === 'member' && $result->user_id === $user->id);
     }
 
     public function view(User $user, CommercialResearchResult $result): bool

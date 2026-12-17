@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Verifikasi Sertifikat {{ $document->number }} | ASKI-PTMA</title>
+    <title>{{ $isCardVerification ? 'Verifikasi Kartu Anggota' : 'Verifikasi Sertifikat' }} {{ $document->number }} | ASKI-PTMA</title>
     <style>
         * { box-sizing: border-box; }
         body { min-height: 100vh; margin: 0; padding: 48px 18px; background: #f1f5f9; color: #1e293b; font: 15px/1.55 Arial, sans-serif; }
@@ -33,9 +33,11 @@
         .details div { min-width: 0; padding: 13px 15px; border: 1px solid #e8edf3; border-radius: 11px; }
         dt { color: #64748b; font-size: 12px; }
         dd { margin: 4px 0 0; overflow-wrap: anywhere; color: #1e293b; font-size: 14px; font-weight: 700; }
-        .actions { display: flex; justify-content: flex-start; margin-top: 22px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start; margin-top: 22px; }
         .download-button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 11px 17px; border: 1px solid #166534; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; transition: background-color .15s ease, box-shadow .15s ease; }
         .download-button:hover { background: #14532d; box-shadow: 0 5px 14px rgba(22, 101, 52, .18); }
+        .download-button.secondary { border-color: #d5e1db; background: #fff; color: #166534; }
+        .download-button.secondary:hover { background: #f0f7f3; }
         .download-button:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
         .download-button svg { width: 18px; height: 18px; flex: 0 0 auto; }
         footer { display: flex; align-items: flex-start; gap: 10px; padding: 17px 32px; border-top: 1px solid #e8edf3; background: #fbfcfd; color: #64748b; font-size: 12px; }
@@ -65,7 +67,7 @@
         <header>
             <div class="brand">
                 <img class="brand-logo" src="{{ asset('images/logo-aski.png') }}" alt="Logo ASKI-PTMA">
-                <div><p class="brand-name">ASKI-PTMA</p><p class="brand-caption">Verifikasi sertifikat keanggotaan</p></div>
+                <div><p class="brand-name">ASKI-PTMA</p><p class="brand-caption">Verifikasi kartu dan sertifikat keanggotaan</p></div>
             </div>
             <div class="secure-label">
                 <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 3.75 5v4.1c0 4.1 2.65 6.95 6.25 8.4 3.6-1.45 6.25-4.3 6.25-8.4V5L10 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m7.4 9.9 1.7 1.7 3.6-3.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -73,12 +75,12 @@
             </div>
         </header>
         <section class="content" aria-label="Ringkasan sertifikat">
-            <p class="eyebrow">Sertifikat keanggotaan</p>
-            <h1>Verifikasi Sertifikat</h1>
-            <p class="document-number">Nomor dokumen: <strong>{{ $document->number }}</strong></p>
+            <p class="eyebrow">{{ $isCardVerification ? 'Kartu anggota ASKI-PTMA' : 'Sertifikat keanggotaan' }}</p>
+            <h1>{{ $isCardVerification ? 'Verifikasi Kartu Anggota' : 'Verifikasi Sertifikat' }}</h1>
+            <p class="document-number">Nomor anggota: <strong>{{ $memberNumber }}</strong></p>
             <div class="status" role="status">
                 <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.2 2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div><strong>Sertifikat terdaftar di ASKI-PTMA</strong><span>Nomor dan data dokumen cocok dengan catatan penerbitan.</span></div>
+                <div><strong>{{ $isCardVerification ? 'Kartu anggota terdaftar di ASKI-PTMA' : 'Sertifikat terdaftar di ASKI-PTMA' }}</strong><span>Data anggota cocok dengan catatan resmi ASKI-PTMA.</span></div>
             </div>
             <div class="holder">
                 <div class="holder-row">
@@ -98,10 +100,18 @@
                 <div><dt>Status masa keanggotaan</dt><dd>{{ $periodIsCurrent ? 'Masih berlaku' : 'Masa berlaku berakhir' }}</dd></div>
             </dl>
             <div class="actions">
-                <a class="download-button" href="{{ route('public.membership-certificates.download', ['token' => $document->snapshot['public_token']]) }}">
-                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.5 13.5v2.25c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25V13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    Unduh Sertifikat
-                </a>
+                @if ($isCardVerification && $cardDownloadUrl)
+                    <a class="download-button" href="{{ $cardDownloadUrl }}">Unduh Kartu Anggota</a>
+                    <a class="download-button secondary" href="{{ route('public.membership-certificates.download', ['token' => $document->snapshot['public_token']]) }}">Unduh Sertifikat</a>
+                @else
+                    <a class="download-button" href="{{ route('public.membership-certificates.download', ['token' => $document->snapshot['public_token']]) }}">
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.5 13.5v2.25c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25V13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Unduh Sertifikat
+                    </a>
+                    @if ($cardDownloadUrl)
+                        <a class="download-button secondary" href="{{ $cardDownloadUrl }}">Unduh Kartu Anggota</a>
+                    @endif
+                @endif
             </div>
         </section>
         <footer>

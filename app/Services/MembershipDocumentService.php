@@ -16,10 +16,15 @@ class MembershipDocumentService
             $membership->refresh();
         }
         $membership->loadMissing('user.memberProfile');
+        if ($type === IssuedMembershipDocument::CARD && ! IssuedMembershipDocument::where(['membership_id' => $membership->id, 'type' => IssuedMembershipDocument::CERTIFICATE])->exists()) {
+            $this->issue($membership, IssuedMembershipDocument::CERTIFICATE);
+        }
         $existing = IssuedMembershipDocument::where(['membership_id' => $membership->id, 'type' => $type])->first();
         if ($existing) {
             if ($type === IssuedMembershipDocument::CERTIFICATE) {
                 $this->refreshCertificate($existing, $membership->user->memberProfile);
+            } elseif ($type === IssuedMembershipDocument::CARD) {
+                $this->refreshCard($existing);
             }
 
             return $existing;
@@ -34,6 +39,10 @@ class MembershipDocumentService
         if ($type === IssuedMembershipDocument::CERTIFICATE) {
             $snapshot['public_token'] = bin2hex(random_bytes(32));
             $snapshot['profile_image_path'] = $this->retainProfileImage($profile, $membership->user_id, $number);
+        } elseif ($type === IssuedMembershipDocument::CARD) {
+            $certificate = IssuedMembershipDocument::where(['membership_id' => $membership->id, 'type' => IssuedMembershipDocument::CERTIFICATE])->firstOrFail();
+            $snapshot['public_token'] = $certificate->snapshot['public_token'] ?? null;
+            $snapshot['profile_image_path'] = $certificate->snapshot['profile_image_path'] ?? null;
         }
         $pdfContent = $type === IssuedMembershipDocument::CARD
             ? $this->renderCardPdf($snapshot)
@@ -46,17 +55,71 @@ class MembershipDocumentService
     {
         $data['background_color'] = $this->safeColor($data['background_color'] ?? null, '#0b6254');
         $data['accent_color'] = $this->safeColor($data['accent_color'] ?? null, '#d4a72c');
+        $cardBackgroundPath = public_path('images/Card.png');
+        abort_unless(is_file($cardBackgroundPath), 500, 'Template kartu anggota tidak ditemukan.');
+        $cardBackground = $this->fileDataUri($cardBackgroundPath);
         $logoPath = public_path('images/logo-aski.png');
-        $logo = is_file($logoPath)
-            ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath))
-            : '';
+        $brandLogo = is_file($logoPath) ? $this->fileDataUri($logoPath) : null;
+
+        abort_if(blank($data['public_token'] ?? null), 500, 'Token verifikasi kartu anggota tidak tersedia.');
+        $verificationUrl = route('public.membership-cards.show', ['token' => $data['public_token']]);
+        $verificationQr = app(InvoiceQrCode::class)->dataUri($verificationUrl, '#ffffff');
+        $profileImagePath = $data['profile_image_path'] ?? null;
+        $profileImage = $profileImagePath && Storage::disk('local')->exists($profileImagePath)
+            ? $this->profileImageDataUri(Storage::disk('local')->path($profileImagePath), ($data['account_type'] ?? null) === 'individual')
+            : null;
 
         $pdf = new Dompdf();
-        $pdf->setPaper([0, 0, 153.07, 242.65], 'landscape');
-        $pdf->loadHtml(view('pdf.membership-card', ['data' => $data, 'logo' => $logo])->render());
+        $pdf->setPaper([0, 0, 288, 180]);
+        $pdf->loadHtml(view('pdf.membership-card', ['data' => $data, 'cardBackground' => $cardBackground, 'brandLogo' => $brandLogo, 'verificationQr' => $verificationQr, 'profileImage' => $profileImage])->render());
         $pdf->render();
 
         return $pdf->output();
+    }
+
+    public function refreshCard(IssuedMembershipDocument $document): string
+    {
+        $certificate = IssuedMembershipDocument::query()
+            ->where('membership_id', $document->membership_id)
+            ->where('type', IssuedMembershipDocument::CERTIFICATE)
+            ->first();
+
+        if (! $certificate) {
+            $membership = $document->membership()->with('user.memberProfile')->firstOrFail();
+            $certificate = $this->issue($membership, IssuedMembershipDocument::CERTIFICATE);
+        }
+
+        if (blank(data_get($certificate->snapshot, 'public_token'))) {
+            $this->refreshCertificate($certificate);
+            $certificate->refresh();
+        }
+
+        $snapshot = $document->snapshot ?? [];
+        $certificateSnapshot = $certificate->snapshot ?? [];
+        $snapshot['public_token'] = $certificateSnapshot['public_token'] ?? null;
+        $snapshot['profile_image_path'] = $certificateSnapshot['profile_image_path'] ?? null;
+
+        $membership = $document->membership()->with('user.memberProfile')->first();
+        $profile = $membership?->user?->memberProfile;
+        if ($profile && $profile->account_type === ($snapshot['account_type'] ?? null)) {
+            $snapshot['name'] = $membership->user->name;
+            $snapshot['institution_name'] = $profile->institution_name;
+            $snapshot['responsible_name'] = $profile->responsible_name;
+            $snapshot['responsible_position'] = $profile->responsible_position;
+            $currentProfileImage = $this->retainProfileImage($profile, $document->user_id, $document->number);
+            if ($currentProfileImage) {
+                $snapshot['profile_image_path'] = $currentProfileImage;
+            }
+        }
+
+        if ($snapshot !== ($document->snapshot ?? [])) {
+            $document->forceFill(['snapshot' => $snapshot])->save();
+        }
+
+        $pdf = $this->renderCardPdf($snapshot);
+        Storage::disk('local')->put($document->file_path, $pdf);
+
+        return $pdf;
     }
 
     public function renderCertificatePdf(array $data): string

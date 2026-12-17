@@ -44,13 +44,13 @@ onBeforeUnmount(() => revealObserver?.disconnect());
         <div ref="pageRoot">
         <section class="relative isolate overflow-hidden bg-aski-900 text-white">
             <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(25,135,84,0.4),transparent_55%)]"></div>
-            <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:py-24">
+            <div class="mx-auto grid max-w-7xl items-center gap-9 px-4 py-12 sm:gap-12 sm:px-6 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:py-24">
                 <div data-motion>
-                    <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.15em] text-aski-100">
+                    <div class="inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase leading-5 tracking-[0.1em] text-aski-100 sm:text-xs sm:tracking-[0.15em]">
                         <span class="h-2 w-2 rounded-full bg-gold-400"></span>
                         Asosiasi Sentra Kekayaan Intelektual
                     </div>
-                    <h1 class="mt-6 max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">Menguatkan kolaborasi dan pengelolaan kekayaan intelektual PTMA</h1>
+                    <h1 class="mt-5 max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl">Menguatkan kolaborasi dan pengelolaan kekayaan intelektual PTMA</h1>
                     <p class="mt-6 max-w-2xl text-base leading-7 text-aski-100 sm:text-lg sm:leading-8">Sistem informasi ASKI-PTMA untuk mendukung layanan keanggotaan dan pencatatan data kekayaan intelektual Perguruan Tinggi Muhammadiyah dan 'Aisyiyah.</p>
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                         <Link :href="$page.props.auth.user ? route('dashboard') : route('login')" class="inline-flex min-h-12 items-center justify-center rounded-lg bg-gold-400 px-5 py-3 text-sm font-bold text-aski-900 shadow-sm transition hover:bg-gold-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{{ $page.props.auth.user ? 'Buka Dashboard' : 'Masuk ke Sistem' }}</Link>
@@ -60,7 +60,7 @@ onBeforeUnmount(() => revealObserver?.disconnect());
                 </div>
                 <div data-motion class="relative mx-auto w-full max-w-md" style="--motion-delay: 120ms">
                     <div class="hero-outline absolute -inset-3 rotate-2 rounded-[2rem] border border-gold-400/40"></div>
-                    <div class="relative overflow-hidden rounded-[1.75rem] border border-white/15 bg-white p-6 text-aski-900 shadow-2xl sm:p-8">
+                    <div class="relative overflow-hidden rounded-[1.5rem] border border-white/15 bg-white p-5 text-aski-900 shadow-2xl sm:rounded-[1.75rem] sm:p-8">
                         <div class="flex items-center gap-4 border-b border-slate-100 pb-6">
                             <img src="/images/logo-aski.png" alt="Logo ASKI-PTMA" class="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20" />
                             <div>
@@ -88,7 +88,7 @@ onBeforeUnmount(() => revealObserver?.disconnect());
             </div>
         </section>
 
-        <section class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+        <section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
             <div class="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
                 <div data-motion>
                     <p class="text-xs font-bold uppercase tracking-[0.18em] text-aski-700">Kabar organisasi</p>

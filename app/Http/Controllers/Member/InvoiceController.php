@@ -12,10 +12,11 @@ use App\Services\InvoiceQrCode;
 
 class InvoiceController extends Controller
 {
-    public function index(): Response { return Inertia::render('Member/Invoices/Index', ['invoices' => request()->user()->invoices()->latest()->paginate(10), 'statusLabels' => Invoice::statusLabels()]); }
-    public function show(Invoice $invoice): Response { $this->authorize('view', $invoice); $invoice->load(['user', 'payments', 'application']); return Inertia::render('Member/Invoices/Show', ['invoice' => $invoice, 'paymentSetting' => PaymentSetting::current(), 'statusLabels' => Invoice::statusLabels(), 'paymentStatusLabels' => \App\Models\Payment::statusLabels()]); }
+    public function index(): Response { return Inertia::render('Member/Invoices/Index', ['invoices' => request()->user()->invoices()->whereIn('status', array_keys(Invoice::statusLabels()))->latest()->paginate(10), 'statusLabels' => Invoice::statusLabels()]); }
+    public function show(Invoice $invoice): Response { abort_unless(array_key_exists($invoice->status, Invoice::statusLabels()), 404); $this->authorize('view', $invoice); $invoice->load(['user', 'payments', 'application']); return Inertia::render('Member/Invoices/Show', ['invoice' => $invoice, 'paymentSetting' => PaymentSetting::current(), 'statusLabels' => Invoice::statusLabels(), 'paymentStatusLabels' => \App\Models\Payment::statusLabels()]); }
     public function pdf(Invoice $invoice)
     {
+        abort_unless(array_key_exists($invoice->status, Invoice::statusLabels()), 404);
         $this->authorize('view', $invoice);
         $invoice->load(['user', 'payments']);
         $qrCodePath = app(InvoiceQrCode::class)->temporaryPngPath($invoice->public_url);

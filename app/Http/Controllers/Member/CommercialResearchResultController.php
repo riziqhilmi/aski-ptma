@@ -19,17 +19,33 @@ use Inertia\Response;
 
 class CommercialResearchResultController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $this->authorize('viewAny', CommercialResearchResult::class);
 
+        $search = trim((string) $request->query('q', ''));
+
         return Inertia::render('Member/CommercialResearchResults/Index', [
-            'records' => $request->user()->commercialResearchResults()->latest()->paginate(10),
+            'records' => $request->user()->commercialResearchResults()
+                ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                    $query->where('title', 'like', "%{$search}%")
+                        ->orWhere('researchers', 'like', "%{$search}%")
+                        ->orWhere('institution_unit', 'like', "%{$search}%")
+                        ->orWhere('summary', 'like', "%{$search}%")
+                        ->orWhere('funding_source', 'like', "%{$search}%");
+                }))
+                ->latest()->paginate(10)->withQueryString(),
+            'filters' => ['q' => $search],
+            'canCreate' => $request->user()->hasVerifiedMembershipPayment(),
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response|RedirectResponse
     {
+        if (! $request->user()->hasVerifiedMembershipPayment()) {
+            return redirect()->route('member.commercial-research-results.index');
+        }
+
         $this->authorize('create', CommercialResearchResult::class);
 
         return Inertia::render('Member/CommercialResearchResults/Form', ['record' => null]);
@@ -37,6 +53,10 @@ class CommercialResearchResultController extends Controller
 
     public function store(CommercialResearchResultRequest $request): RedirectResponse
     {
+        if (! $request->user()->hasVerifiedMembershipPayment()) {
+            return redirect()->route('member.commercial-research-results.index');
+        }
+
         $this->authorize('create', CommercialResearchResult::class);
         $request->user()->commercialResearchResults()->create([
             ...$request->validated(),
@@ -47,7 +67,7 @@ class CommercialResearchResultController extends Controller
             ->with('success', 'Hasil riset berhasil disimpan.');
     }
 
-    public function edit(CommercialResearchResult $commercialResearchResult): Response
+    public function edit(Request $request, CommercialResearchResult $commercialResearchResult): Response|RedirectResponse
     {
         $this->authorize('update', $commercialResearchResult);
 
@@ -63,8 +83,12 @@ class CommercialResearchResultController extends Controller
             ->with('success', 'Hasil riset berhasil diperbarui.');
     }
 
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): BinaryFileResponse|RedirectResponse
     {
+        if (! $request->user()->hasVerifiedMembershipPayment()) {
+            return redirect()->route('member.commercial-research-results.index');
+        }
+
         $this->authorize('viewAny', CommercialResearchResult::class);
 
         return Excel::download(
@@ -73,8 +97,12 @@ class CommercialResearchResultController extends Controller
         );
     }
 
-    public function importTemplate(): BinaryFileResponse
+    public function importTemplate(Request $request): BinaryFileResponse|RedirectResponse
     {
+        if (! $request->user()->hasVerifiedMembershipPayment()) {
+            return redirect()->route('member.commercial-research-results.index');
+        }
+
         $this->authorize('create', CommercialResearchResult::class);
 
         return Excel::download(new CommercialResearchResultsImportTemplateExport(), 'template-hasil-riset-potensi-komersil.xlsx');
@@ -82,6 +110,10 @@ class CommercialResearchResultController extends Controller
 
     public function import(Request $request): RedirectResponse
     {
+        if (! $request->user()->hasVerifiedMembershipPayment()) {
+            return redirect()->route('member.commercial-research-results.index');
+        }
+
         $this->authorize('create', CommercialResearchResult::class);
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:10240'],

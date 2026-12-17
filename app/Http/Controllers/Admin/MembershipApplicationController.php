@@ -13,6 +13,7 @@ use App\Services\InAppNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -163,7 +164,7 @@ class MembershipApplicationController extends Controller
         ]);
         $reason = trim($data['cancellation_reason']);
         abort_if($reason === '', 422, 'Alasan pembatalan wajib diisi.');
-        DB::transaction(function () use ($request, $application, $data): void {
+        $proofPaths = DB::transaction(function () use ($request, $application, $data): array {
             $lockedApplication = MembershipApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
             abort_unless(
                 in_array($lockedApplication->status, [MembershipApplication::SUBMITTED, MembershipApplication::REVISION, MembershipApplication::APPROVED_WAITING_PAYMENT], true),
@@ -172,11 +173,13 @@ class MembershipApplicationController extends Controller
             );
 
             $invoice = $lockedApplication->invoice()->lockForUpdate()->first();
+            $proofPaths = [];
             if ($invoice) {
                 abort_unless($invoice->status === Invoice::UNPAID, 422, 'Permohonan dengan tagihan lunas tidak dapat dibatalkan.');
                 abort_if($invoice->payments()->whereIn('status', [Payment::SUBMITTED, Payment::VERIFIED])->exists(), 422, 'Permohonan dengan bukti pembayaran yang sedang diperiksa atau sudah terverifikasi tidak dapat dibatalkan.');
                 abort_if($invoice->membership()->exists(), 422, 'Permohonan yang sudah membentuk masa keanggotaan tidak dapat dibatalkan.');
-                $invoice->update(['status' => 'cancelled']);
+                $proofPaths = $invoice->payments()->pluck('proof_path')->all();
+                $invoice->delete();
             }
 
             $lockedApplication->update([
@@ -188,7 +191,13 @@ class MembershipApplicationController extends Controller
                 'note' => 'Alasan pembatalan: '.trim($data['cancellation_reason']),
                 'changed_by' => $request->user()->id,
             ]);
+
+            return $proofPaths;
         });
+
+        foreach ($proofPaths as $proofPath) {
+            Storage::disk('local')->delete($proofPath);
+        }
 
         $notifications->member(
             $member,

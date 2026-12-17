@@ -26,7 +26,7 @@ const applySearch = () => {
 watch(searchTerm, (value) => {
     window.clearTimeout(searchTimer);
     if (value === (props.filters.q || '')) return;
-    searchTimer = window.setTimeout(applySearch, 450);
+    searchTimer = window.setTimeout(applySearch, 1000);
 });
 
 watch(() => props.filters, (filters) => {
@@ -59,15 +59,15 @@ const confirmArchive = () => {
 <template>
     <Head title="Tarif Anggota" />
     <AdminLayout>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-aski-700">KEUANGAN</p>
-                <h1 class="mt-1 text-3xl font-bold text-aski-900">Tarif Anggota</h1>
+                <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">Tarif Anggota</h1>
             </div>
-            <Link :href="route('admin.rates.create')" class="btn-primary inline-flex min-h-11 items-center justify-center">Tambah Tarif</Link>
+            <Link :href="route('admin.rates.create')" class="btn-primary inline-flex min-h-11 w-full items-center justify-center sm:w-auto">Tambah Tarif</Link>
         </div>
 
-        <form class="card mt-5 flex items-center gap-3 p-3 sm:p-4" role="search" @submit.prevent>
+        <form class="card mt-5 flex min-w-0 items-center gap-2 p-3 sm:gap-3 sm:p-4" role="search" @submit.prevent>
             <div class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-aski-500 focus-within:ring-1 focus-within:ring-aski-500">
                 <label for="membership-rate-search" class="sr-only">Cari nama tarif anggota</label>
                 <span id="membership-rate-search-help" class="sr-only">Pencarian berjalan otomatis setelah Anda berhenti mengetik.</span>
@@ -77,12 +77,20 @@ const confirmArchive = () => {
             <Link v-if="filters.q" :href="route('admin.rates.index')" class="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-aski-700 hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Hapus</Link>
         </form>
 
-        <section class="card mt-5 overflow-hidden">
-            <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
+        <section class="card mt-5 min-w-0 overflow-hidden">
+            <div class="border-b border-slate-100 px-4 py-4 sm:px-6">
                 <h2 class="font-semibold text-aski-900">Daftar Tarif</h2>
                 <p class="mt-1 text-sm text-slate-500">{{ rates.from || 0 }}–{{ rates.to || 0 }} dari {{ rates.total }} tarif</p>
             </div>
-            <div tabindex="0" role="region" aria-label="Tabel tarif anggota, gunakan gulir horizontal untuk melihat kolom lain" class="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+            <div class="divide-y divide-slate-100 sm:hidden">
+                <article v-for="rate in rates.data" :key="rate.id" class="space-y-3 p-4">
+                    <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 class="break-words text-sm font-semibold text-slate-900">{{ rate.name }}</h3><p class="mt-1 text-xs text-slate-500">{{ rate.account_type === 'institution' ? 'Institusi' : 'Individu' }}</p></div><span class="shrink-0 text-sm font-bold text-aski-800">{{ format(rate.amount) }}</span></div>
+                    <dl class="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs"><div><dt class="text-slate-500">Periode tarif</dt><dd class="mt-1 leading-5 text-slate-800">{{ formatDateOnly(rate.active_from) }}<span class="block">s.d. {{ rate.active_until ? formatDateOnly(rate.active_until) : 'Tanpa batas' }}</span></dd></div><div><dt class="text-slate-500">Durasi</dt><dd class="mt-1 font-medium text-slate-800">{{ rate.duration_months }} bulan</dd></div></dl>
+                    <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3"><Link :href="route('admin.rates.edit', rate.id)" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-aski-200 px-3 text-sm font-semibold text-aski-700 hover:bg-aski-50">Ubah</Link><button type="button" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 px-3 text-sm font-semibold text-red-700 hover:bg-red-50" @click="archive(rate)">Arsipkan</button></div>
+                </article>
+                <p v-if="rates.data.length === 0" class="px-4 py-10 text-center text-sm text-slate-500">{{ filters.q ? 'Tidak ada tarif yang cocok dengan pencarian.' : 'Belum ada tarif keanggotaan.' }}</p>
+            </div>
+            <div tabindex="0" role="region" aria-label="Tabel tarif anggota, gunakan gulir horizontal untuk melihat kolom lain" class="hidden overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700 sm:block">
                 <table class="min-w-full divide-y divide-slate-100 text-left text-sm">
                     <thead class="bg-aski-50 text-aski-900">
                         <tr>

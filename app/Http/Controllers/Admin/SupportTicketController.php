@@ -17,12 +17,20 @@ class SupportTicketController extends Controller
     public function index(Request $request): Response
     {
         $status = $request->string('status')->toString();
+        $search = trim((string) $request->query('q', ''));
 
         return Inertia::render('Admin/SupportTickets/Index', [
-            'filters' => ['status' => $status],
+            'filters' => ['status' => $status, 'q' => $search],
             'statusLabels' => SupportTicket::statusLabels(),
             'tickets' => SupportTicket::with('user')
                 ->when($status, fn ($query) => $query->where('status', $status))
+                ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                    $query->where('subject', 'like', "%{$search}%")
+                        ->orWhere('message', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($user) => $user
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%"));
+                }))
                 ->latest()
                 ->paginate(10)
                 ->withQueryString(),

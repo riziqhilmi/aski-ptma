@@ -32,7 +32,7 @@ const submit = () => {
 <template>
     <Head :title="rate ? 'Ubah Tarif Anggota' : 'Tambah Tarif Anggota'" />
     <AdminLayout>
-        <div class="mx-auto max-w-4xl">
+        <div class="mx-auto min-w-0 max-w-4xl">
             <Link :href="route('admin.rates.index')" class="inline-flex min-h-9 items-center rounded-lg text-sm font-semibold text-aski-700 hover:text-aski-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
                 <svg aria-hidden="true" class="mr-2 h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.56l3.22 3.22a.75.75 0 1 1-1.06 1.06l-4.5-4.5a.75.75 0 0 1 0-1.06l4.5-4.5a.75.75 0 1 1 1.06 1.06l-3.22 3.22h10.69A.75.75 0 0 1 17 10Z" clip-rule="evenodd" /></svg>
                 Kembali ke Tarif Anggota
@@ -40,17 +40,17 @@ const submit = () => {
 
             <header class="mt-5">
                 <p class="text-sm font-semibold uppercase tracking-wide text-aski-700">Keuangan · Tarif Anggota</p>
-                <h1 class="mt-1 text-3xl font-bold text-aski-900">{{ rate ? 'Ubah Tarif' : 'Tambah Tarif' }}</h1>
+                <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">{{ rate ? 'Ubah Tarif' : 'Tambah Tarif' }}</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Atur tipe anggota, nominal, dan masa berlaku tarif. Perubahan hanya memengaruhi tagihan baru.</p>
             </header>
 
-            <form class="card mt-6 overflow-hidden" @submit.prevent="submit">
-                <div class="border-b border-slate-100 px-5 py-4 sm:px-7">
+            <form class="card mt-5 min-w-0 overflow-hidden sm:mt-6" @submit.prevent="submit">
+                <div class="border-b border-slate-100 px-4 py-4 sm:px-7">
                     <h2 class="font-semibold text-aski-900">Informasi Tarif</h2>
                     <p class="mt-1 text-sm text-slate-500">Lengkapi seluruh informasi wajib sebelum menyimpan.</p>
                 </div>
 
-                <div class="grid gap-x-6 gap-y-5 px-5 py-6 sm:grid-cols-2 sm:px-7">
+                <div class="grid min-w-0 gap-x-6 gap-y-5 px-4 py-5 sm:grid-cols-2 sm:px-7 sm:py-6">
                     <div>
                         <label for="rate-account-type" class="text-sm font-semibold text-slate-800">Tipe akun <span class="text-red-600">*</span></label>
                         <select id="rate-account-type" v-model="form.account_type" required aria-required="true" :aria-invalid="Boolean(form.errors.account_type)" :aria-describedby="form.errors.account_type ? 'rate-account-type-error' : undefined" class="mt-2 min-h-11 w-full rounded-xl border-slate-300 bg-white text-sm focus:border-aski-500 focus:ring-aski-500">
@@ -98,14 +98,14 @@ const submit = () => {
                     </div>
                 </div>
 
-                <div class="mx-5 mb-5 flex gap-3 rounded-xl border border-aski-100 bg-aski-50 p-4 text-sm leading-6 text-aski-900 sm:mx-7 sm:mb-6">
+                <div class="mx-4 mb-4 flex gap-3 rounded-xl border border-aski-100 bg-aski-50 p-3 text-sm leading-6 text-aski-900 sm:mx-7 sm:mb-6 sm:p-4">
                     <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0 text-aski-700" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10A8 8 0 1 1 2 10a8 8 0 0 1 16 0ZM9.25 8a.75.75 0 0 1 1.5 0v5a.75.75 0 0 1-1.5 0V8Zm.75-3a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" clip-rule="evenodd" /></svg>
                     <p>Periode berlaku menentukan kapan tarif dapat dipilih untuk tagihan baru. Mengubah tarif tidak mengubah nominal pada invoice yang sudah diterbitkan.</p>
                 </div>
 
                 <div class="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
                     <Link :href="route('admin.rates.index')" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Batal</Link>
-                    <button type="submit" class="btn-primary inline-flex min-h-11 items-center justify-center" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : (rate ? 'Simpan Perubahan' : 'Simpan Tarif') }}</button>
+                    <button type="submit" class="btn-primary inline-flex min-h-11 w-full items-center justify-center sm:w-auto" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : (rate ? 'Simpan Perubahan' : 'Simpan Tarif') }}</button>
                 </div>
             </form>
         </div>

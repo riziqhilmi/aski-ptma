@@ -44,7 +44,7 @@ class MembershipDocumentController extends Controller
         abort_unless(Storage::disk('local')->exists($document->file_path), 404);
 
         if ($document->type === IssuedMembershipDocument::CARD) {
-            $pdf = $documents->renderCardPdf($document->snapshot ?? []);
+            $pdf = $documents->refreshCard($document);
 
             return response()->streamDownload(static function () use ($pdf) {
                 echo $pdf;
@@ -69,7 +69,7 @@ class MembershipDocumentController extends Controller
         abort_unless(Storage::disk('local')->exists($document->file_path), 404);
 
         if ($document->type === IssuedMembershipDocument::CARD) {
-            return response($documents->renderCardPdf($document->snapshot ?? []), 200, [
+            return response($documents->refreshCard($document), 200, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $filename),
             ]);

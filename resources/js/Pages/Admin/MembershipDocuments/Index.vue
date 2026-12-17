@@ -26,7 +26,7 @@ const applyFilters = () => {
 watch(searchTerm, (value) => {
     window.clearTimeout(searchTimer);
     if (value === (props.filters.q || '')) return;
-    searchTimer = window.setTimeout(applyFilters, 450);
+    searchTimer = window.setTimeout(applyFilters, 1000);
 });
 
 watch(() => props.filters, (filters) => {
@@ -40,13 +40,13 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer));
 <template>
     <Head title="Dokumen Keanggotaan" />
     <AdminLayout>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-aski-700">KEANGGOTAAN</p>
-                <h1 class="mt-1 text-3xl font-bold text-aski-900">Dokumen Keanggotaan</h1>
+                <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">Dokumen Keanggotaan</h1>
             </div>
 
-            <form class="grid w-full grid-cols-[minmax(0,1fr)_minmax(8rem,11rem)] items-center gap-2 sm:max-w-2xl" @submit.prevent>
+            <form class="grid w-full grid-cols-1 items-center gap-2 sm:max-w-2xl sm:grid-cols-[minmax(0,1fr)_minmax(8rem,11rem)]" @submit.prevent>
                 <div class="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-aski-500 focus-within:ring-1 focus-within:ring-aski-500">
                     <label for="membership-document-search" class="sr-only">Cari nama, email, atau nomor dokumen</label>
                     <span id="membership-document-search-help" class="sr-only">Pencarian berjalan otomatis setelah Anda berhenti mengetik.</span>
@@ -65,12 +65,26 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer));
             </form>
         </div>
 
-        <section class="card mt-5 overflow-hidden">
-            <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
+        <section class="card mt-5 min-w-0 overflow-hidden">
+            <div class="border-b border-slate-100 px-4 py-4 sm:px-6">
                 <h2 class="font-semibold text-aski-900">Daftar Dokumen</h2>
                 <p class="mt-1 text-sm text-slate-500">{{ documents.from || 0 }}–{{ documents.to || 0 }} dari {{ documents.total }} dokumen</p>
             </div>
-            <div tabindex="0" role="region" aria-label="Tabel dokumen keanggotaan, gunakan gulir horizontal untuk melihat kolom lain" class="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+            <div class="divide-y divide-slate-100 sm:hidden">
+                <article v-for="document in documents.data" :key="document.id" class="space-y-3 p-4">
+                    <div class="flex min-w-0 items-start justify-between gap-3">
+                        <div class="min-w-0"><p class="break-all text-sm font-semibold text-slate-900">{{ document.number }}</p><p class="mt-1 break-words text-sm text-slate-700">{{ document.user.name }}</p><p class="break-all text-xs text-slate-500">{{ document.user.email }}</p></div>
+                        <span class="shrink-0 rounded-full bg-aski-50 px-2.5 py-1 text-xs font-semibold text-aski-800">{{ document.type === 'certificate' ? `Sertifikat ${document.snapshot?.account_type === 'institution' ? 'Lembaga' : 'Individu'}` : 'Kartu Anggota' }}</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Diterbitkan {{ formatDateTime(document.issued_at) }}</p>
+                    <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+                        <a class="inline-flex min-h-10 items-center justify-center rounded-lg border border-aski-200 px-3 text-sm font-semibold text-aski-700 hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700" target="_blank" :href="route('admin.membership-documents.preview', document.id)">Preview</a>
+                        <a class="inline-flex min-h-10 items-center justify-center rounded-lg bg-aski-800 px-3 text-sm font-semibold text-white hover:bg-aski-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700" :href="route('admin.membership-documents.download', document.id)">Unduh</a>
+                    </div>
+                </article>
+                <p v-if="documents.data.length === 0" class="px-4 py-10 text-center text-sm text-slate-500">Tidak ada dokumen yang sesuai dengan pencarian atau filter.</p>
+            </div>
+            <div tabindex="0" role="region" aria-label="Tabel dokumen keanggotaan, gunakan gulir horizontal untuk melihat kolom lain" class="hidden overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700 sm:block">
                 <table class="min-w-full divide-y divide-slate-100 text-left text-sm">
                     <thead class="bg-aski-50 text-aski-900">
                         <tr>

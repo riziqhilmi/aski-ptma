@@ -66,9 +66,9 @@ const links = [
 
 <template>
     <div class="min-h-screen bg-white text-slate-800">
-        <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur">
-            <nav class="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label="Navigasi utama">
-                <Link :href="route('home')" class="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aski-700" @click="menuOpen = false">
+        <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-xl">
+            <nav class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:min-h-[76px] sm:gap-4 sm:px-6 lg:px-8" aria-label="Navigasi utama">
+                <Link :href="route('home')" class="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-aski-700 sm:gap-3" @click="menuOpen = false">
                     <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-aski-100 bg-white p-1 shadow-sm"><img src="/images/logo-aski.png" alt="" class="h-full w-full object-contain" /></span>
                     <span class="min-w-0">
                         <span class="block text-base font-extrabold tracking-tight text-aski-900 sm:text-lg">ASKI-PTMA</span>
@@ -77,22 +77,22 @@ const links = [
                 </Link>
 
                 <div class="hidden items-center gap-1 lg:flex">
-                    <Link v-for="item in links" :key="item.route" :href="route(item.route)" class="rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-aski-50 hover:text-aski-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-aski-700" :class="item.match($page.url) ? 'bg-aski-50 text-aski-900' : 'text-slate-600'" :aria-current="item.match($page.url) ? 'page' : undefined">{{ item.label }}</Link>
+                    <Link v-for="item in links" :key="item.route" :href="route(item.route)" class="relative isolate rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 after:absolute after:bottom-1 after:left-1/2 after:h-0.5 after:w-0 after:-translate-x-1/2 after:rounded-full after:bg-gold-400 after:transition-all after:duration-200 hover:text-aski-900 hover:after:w-[calc(100%-1.5rem)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-aski-700" :class="item.match($page.url) ? 'text-aski-900 after:w-[calc(100%-1.5rem)]' : 'text-slate-600'" :aria-current="item.match($page.url) ? 'page' : undefined">{{ item.label }}</Link>
                 </div>
 
                 <div class="hidden items-center gap-3 lg:flex">
                     <Link v-if="$page.props.auth.user" :href="route('dashboard')" class="btn-primary">Dashboard</Link>
                     <template v-else>
-                        <Link :href="route('login')" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-aski-200 px-4 py-2 text-sm font-semibold text-aski-800 transition hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Masuk</Link>
+                        <Link :href="route('login')" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-aski-200 px-4 py-2 text-sm font-semibold text-aski-800 transition hover:border-aski-300 hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">Login</Link>
                         <Link :href="route('register')" class="btn-primary">Daftar Member</Link>
                     </template>
                 </div>
 
-                <div class="flex items-center gap-2 lg:hidden">
+                <div class="flex shrink-0 items-center gap-1.5 lg:hidden sm:gap-2">
                     <Link v-if="$page.props.auth.user" :href="route('dashboard')" class="rounded-lg px-3 py-2 text-sm font-semibold text-aski-800 hover:bg-aski-50">Dashboard</Link>
                     <template v-else>
-                        <Link :href="route('login')" class="hidden rounded-lg px-3 py-2 text-sm font-semibold text-aski-800 transition hover:bg-aski-50 sm:inline-flex">Masuk</Link>
-                        <Link :href="route('register')" class="inline-flex items-center justify-center rounded-lg bg-aski-800 px-3 py-2 text-sm font-semibold text-white transition hover:bg-aski-900">Daftar<span class="hidden sm:inline"> Member</span></Link>
+                        <Link :href="route('login')" class="hidden rounded-lg px-3 py-2 text-sm font-semibold text-aski-800 transition hover:bg-aski-50 sm:inline-flex">Login</Link>
+                        <Link :href="route('register')" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-aski-800 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-aski-900 sm:px-3 sm:text-sm">Daftar<span class="hidden sm:inline"> Member</span></Link>
                     </template>
                     <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50" :aria-expanded="menuOpen" aria-controls="public-mobile-menu" :aria-label="menuOpen ? 'Tutup menu' : 'Buka menu'" @click="menuOpen = !menuOpen">
                         <svg v-if="!menuOpen" aria-hidden="true" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5.25A.75.75 0 0 1 3.75 4.5h12.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 5.25Zm0 4.75a.75.75 0 0 1 .75-.75h12.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 10Zm0 4.75a.75.75 0 0 1 .75-.75h12.5a.75.75 0 0 1 0 1.5H3.75a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" /></svg>
@@ -100,13 +100,13 @@ const links = [
                     </button>
                 </div>
             </nav>
-            <div v-if="menuOpen" id="public-mobile-menu" class="border-t border-slate-100 bg-white px-4 py-3 shadow-lg lg:hidden sm:px-6">
+            <div v-if="menuOpen" id="public-mobile-menu" class="absolute inset-x-0 top-full z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-slate-200 bg-white px-4 py-3 shadow-lg lg:hidden sm:px-6">
                 <div class="mx-auto grid max-w-7xl gap-1 sm:grid-cols-2">
-                    <Link v-for="item in links" :key="item.route" :href="route(item.route)" class="rounded-lg px-3 py-3 text-sm font-semibold transition-colors hover:bg-aski-50 hover:text-aski-900" :class="item.match($page.url) ? 'bg-aski-50 text-aski-900' : 'text-slate-600'" :aria-current="item.match($page.url) ? 'page' : undefined" @click="menuOpen = false">{{ item.label }}</Link>
+                    <Link v-for="item in links" :key="item.route" :href="route(item.route)" class="relative rounded-lg px-3 py-3 text-sm font-semibold transition-colors after:absolute after:bottom-1 after:left-3 after:h-0.5 after:w-0 after:rounded-full after:bg-gold-400 after:transition-all after:duration-200 hover:text-aski-900 hover:after:w-[calc(100%-1.5rem)]" :class="item.match($page.url) ? 'text-aski-900 after:w-[calc(100%-1.5rem)]' : 'text-slate-600'" :aria-current="item.match($page.url) ? 'page' : undefined" @click="menuOpen = false">{{ item.label }}</Link>
                     <div class="mt-2 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 sm:col-span-2">
                         <Link v-if="$page.props.auth.user" :href="route('dashboard')" class="rounded-lg bg-aski-800 px-3 py-3 text-center text-sm font-semibold text-white hover:bg-aski-900" @click="menuOpen = false">Dashboard</Link>
                         <template v-else>
-                            <Link :href="route('login')" class="rounded-lg border border-aski-200 px-3 py-3 text-center text-sm font-semibold text-aski-800 hover:bg-aski-50" @click="menuOpen = false">Masuk</Link>
+                            <Link :href="route('login')" class="rounded-lg border border-aski-200 px-3 py-3 text-center text-sm font-semibold text-aski-800 hover:bg-aski-50" @click="menuOpen = false">Login</Link>
                             <Link :href="route('register')" class="rounded-lg bg-aski-800 px-3 py-3 text-center text-sm font-semibold text-white hover:bg-aski-900" @click="menuOpen = false">Daftar Member</Link>
                         </template>
                     </div>

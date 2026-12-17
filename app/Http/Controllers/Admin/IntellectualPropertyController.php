@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exports\IntellectualPropertiesExport;
 use App\Exports\IntellectualPropertiesVisualizationExport;
 use App\Imports\IntellectualPropertiesImport;
+use App\Http\Requests\IntellectualPropertyRequest;
 use App\Http\Controllers\Controller;
 use App\Models\IntellectualProperty;
 use App\Services\IntellectualPropertyReport;
@@ -41,6 +42,7 @@ class IntellectualPropertyController extends Controller
                 'institution' => $request->input('institution', ''),
                 'type' => $request->input('type', ''),
                 'group' => $request->input('group', 'month'),
+                'q' => trim((string) $request->query('q', '')),
             ],
             'summary' => $this->report->summary($request),
             'chart' => $this->report->chart($request),
@@ -55,6 +57,25 @@ class IntellectualPropertyController extends Controller
         return Inertia::render('Admin/IntellectualProperties/Show', [
             'record' => $intellectualProperty->load('user.memberProfile'),
         ]);
+    }
+
+    public function edit(IntellectualProperty $intellectualProperty): Response
+    {
+        $this->authorize('update', $intellectualProperty);
+
+        return Inertia::render('Member/IntellectualProperties/Form', [
+            'record' => $intellectualProperty,
+            'adminMode' => true,
+        ]);
+    }
+
+    public function update(IntellectualPropertyRequest $request, IntellectualProperty $intellectualProperty): RedirectResponse
+    {
+        $this->authorize('update', $intellectualProperty);
+        $intellectualProperty->update($request->validated());
+
+        return redirect()->route('admin.intellectual-properties.show', $intellectualProperty)
+            ->with('success', 'Data HKI berhasil diperbarui.');
     }
 
     public function export(Request $request): BinaryFileResponse

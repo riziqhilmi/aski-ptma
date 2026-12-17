@@ -12,8 +12,25 @@ class IntellectualPropertyReport
 {
     public function query(Request $request): Builder
     {
+        $search = trim((string) $request->query('q', ''));
+
         return IntellectualProperty::query()
             ->with(['user.memberProfile'])
+            ->when($search !== '', function (Builder $query) use ($search) {
+                $query->where(function (Builder $query) use ($search) {
+                    $query->where('title', 'like', "%{$search}%")
+                        ->orWhere('application_number', 'like', "%{$search}%")
+                        ->orWhere('recordation_number', 'like', "%{$search}%")
+                        ->orWhere('creator', 'like', "%{$search}%")
+                        ->orWhere('rights_holder', 'like', "%{$search}%")
+                        ->orWhere('ip_type', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn (Builder $user) => $user
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhereHas('memberProfile', fn (Builder $profile) => $profile
+                                ->where('institution_name', 'like', "%{$search}%")));
+                });
+            })
             ->when($request->filled('period_start'), fn (Builder $query) => $query->whereDate('application_date', '>=', $request->date('period_start')))
             ->when($request->filled('period_end'), fn (Builder $query) => $query->whereDate('application_date', '<=', $request->date('period_end')))
             ->when($request->filled('type'), fn (Builder $query) => $query->where('ip_type', $request->string('type')->toString()))

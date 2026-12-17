@@ -20,13 +20,23 @@ class IntellectualPropertyController extends Controller
     {
         $this->authorize('viewAny', IntellectualProperty::class);
 
+        $search = trim((string) $request->query('q', ''));
         $records = $request->user()->intellectualProperties()
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                $query->where('title', 'like', "%{$search}%")
+                    ->orWhere('application_number', 'like', "%{$search}%")
+                    ->orWhere('recordation_number', 'like', "%{$search}%")
+                    ->orWhere('creator', 'like', "%{$search}%")
+                    ->orWhere('rights_holder', 'like', "%{$search}%")
+                    ->orWhere('ip_type', 'like', "%{$search}%");
+            }))
             ->latest('application_date')
             ->paginate(10)
             ->withQueryString();
 
         return Inertia::render('Member/IntellectualProperties/Index', [
             'records' => $records,
+            'filters' => ['q' => $search],
             'canCreate' => $request->user()->hasVerifiedMembershipPayment(),
         ]);
     }

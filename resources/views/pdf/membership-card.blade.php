@@ -1,74 +1,216 @@
+@php
+    /*
+     * Kartu 16:10  =>  288pt x 180pt  (4in x 2.5in)
+     * Latar: public/images/Card.png (sudah tanpa bingkai foto, tanpa bar hijau & tanpa placeholder).
+     * Bingkai emas logo/foto dibuat oleh kode ini, mengikuti bentuk gambar.
+     */
+    $bg = $cardBackground ?? public_path('images/Card.png');
+
+    $name   = trim($data['name'] ?? '');
+    $number = trim($data['member_number'] ?? '') ?: '—';
+
+    $start = !empty($data['period_start']) ? \Illuminate\Support\Carbon::parse($data['period_start'])->format('d/m/Y') : '—';
+    $end   = !empty($data['period_end'])   ? \Illuminate\Support\Carbon::parse($data['period_end'])->format('d/m/Y')   : '—';
+    $validity = $start . ' - ' . $end;
+
+    // ---------- Nama: 1 baris jika muat, jika panjang otomatis 2 baris ----------
+    $nameLen    = max(1, mb_strlen($name));
+    $nameSingle = 130 / ($nameLen * 0.70);
+    if ($nameSingle >= 8) {
+        $nameSize = min(11, $nameSingle);
+        $nameLine = $nameSize + 1.5;
+    } else {
+        $nameSize = max(5.5, min(7.2, (2 * 130) / ($nameLen * 0.70)));
+        $nameLine = $nameSize + 1;
+    }
+
+    // ---------- Nomor & masa berlaku: auto-shrink ----------
+    // Nomor anggota & masa berlaku memakai ukuran font yang SAMA (agar seragam),
+    // dipilih yang terbesar yang masih muat di kedua kolom.
+    $numFit  = 125 / (max(1, mb_strlen($number))   * 0.72);
+    $valFit  = 104 / (max(1, mb_strlen($validity)) * 0.62);
+    $numSize = $valSize = max(5, min(9, $numFit, $valFit));
+
+    $isIndividual = ($data['account_type'] ?? '') === 'individual';
+
+    // ---------- Ukuran asli gambar (untuk bingkai yang mengikuti logo/foto) ----------
+    $imgW = 0; $imgH = 0;
+    if (!empty($profileImage)) {
+        $info = null;
+        if (str_starts_with($profileImage, 'data:')) {
+            $raw  = base64_decode(substr($profileImage, strpos($profileImage, ',') + 1));
+            $info = $raw ? @getimagesizefromstring($raw) : null;
+        } else {
+            $info = @getimagesize($profileImage);
+        }
+        if ($info && $info[0] > 0 && $info[1] > 0) {
+            $imgW = $info[0];
+            $imgH = $info[1];
+        }
+    }
+    if ($imgW === 0) { $imgW = $isIndividual ? 3 : 1; $imgH = $isIndividual ? 4 : 1; }
+
+    // Area bingkai (pt): pusat & ukuran maksimum luar
+    $cx = 42.4;  $cy = 95.1;
+    $maxW = 58.3; $maxH = 67.5;
+    $border = 1.4;                  // tebal garis emas
+    $pad    = $isIndividual ? 0 : 2.2; // jarak logo ke garis
+
+    if ($isIndividual) {
+        // Foto profil: bingkai tetap (potret), gambar di-crop "cover"
+        $frameW = $maxW; $frameH = $maxH;
+        $innerW = $frameW - 2 * $border;
+        $innerH = $frameH - 2 * $border;
+        $scale  = max($innerW / $imgW, $innerH / $imgH);
+        $iw = $imgW * $scale; $ih = $imgH * $scale;
+        $ix = ($innerW - $iw) / 2; $iy = ($innerH - $ih) / 2;
+    } else {
+        // Logo anggota/instansi: bingkai membungkus logo sesuai rasio aslinya
+        $boxW  = $maxW - 2 * ($border + $pad);
+        $boxH  = $maxH - 2 * ($border + $pad);
+        $scale = min($boxW / $imgW, $boxH / $imgH);
+        $iw = $imgW * $scale; $ih = $imgH * $scale;
+        $innerW = $iw + 2 * $pad; $innerH = $ih + 2 * $pad;
+        $frameW = $innerW + 2 * $border;
+        $frameH = $innerH + 2 * $border;
+        $ix = $pad; $iy = $pad;
+    }
+    $frameL = $cx - $frameW / 2;
+    $frameT = $cy - $frameH / 2;
+@endphp
 <!doctype html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
     <style>
-        @page { margin: 0; }
-        * { box-sizing: border-box; }
-        html, body { width: 242.65pt; margin: 0; padding: 0; font-family: "DejaVu Sans", sans-serif; }
-        .card { position: relative; width: 242.65pt; height: 153.07pt; overflow: hidden; background: #fff; border: 1px solid #dce7e1; border-radius: 14pt; color: #173d35; }
-        .accent { height: 3pt; background: {{ $data['accent_color'] ?? '#d4a72c' }}; }
-        .header { height: 44pt; padding: 7pt 12pt; background: {{ $data['background_color'] ?? '#0b6254' }}; color: #fff; }
-        .header-table, .details-table { width: 100%; border-collapse: collapse; }
-        .logo-cell { width: 35pt; vertical-align: middle; }
-        .logo-frame { width: 30pt; height: 30pt; border-radius: 50%; background: #fff; text-align: center; }
-        .logo { width: 27pt; height: 27pt; margin-top: 1.5pt; }
-        .brand-cell { vertical-align: middle; padding-left: 7pt; }
-        .brand { font-size: 8pt; font-weight: bold; letter-spacing: .35pt; }
-        .document-title { margin-top: 2pt; color: #e8f1ed; font-size: 5.5pt; letter-spacing: 1pt; text-transform: uppercase; }
-        .badge-cell { width: 57pt; text-align: right; vertical-align: middle; }
-        .badge { display: inline-block; padding: 4pt 5pt; border: 1px solid rgba(255,255,255,.45); border-radius: 8pt; color: #fff; font-size: 5pt; font-weight: bold; letter-spacing: .4pt; }
-        .body { height: 67pt; padding: 9pt 13pt 5pt; }
-        .eyebrow { color: #778b83; font-size: 5pt; font-weight: bold; letter-spacing: 1pt; text-transform: uppercase; }
-        .member-name { margin-top: 3pt; color: #173d35; font-size: 12pt; font-weight: bold; line-height: 1.15; }
-        .member-type { margin-top: 3pt; color: #5d7169; font-size: 6pt; }
-        .institution { margin-top: 2pt; color: #5d7169; font-size: 5.5pt; }
-        .footer { position: absolute; right: 0; bottom: 0; left: 0; height: 38pt; padding: 6pt 13pt; background: #f1f6f3; border-top: 1px solid #e0e9e4; }
-        .details-table td { vertical-align: top; }
-        .number-cell { width: 57%; }
-        .detail-label { color: #71847c; font-size: 4.5pt; font-weight: bold; letter-spacing: .7pt; text-transform: uppercase; }
-        .number { margin-top: 3pt; color: {{ $data['background_color'] ?? '#0b6254' }}; font-size: 8pt; font-weight: bold; letter-spacing: .4pt; }
-        .period { margin-top: 3pt; color: #294a40; font-size: 6pt; font-weight: bold; }
-        .issued { position: absolute; right: 13pt; bottom: 5pt; color: #71847c; font-size: 4.5pt; }
+        @page { size: 288pt 180pt; margin: 0; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 288pt;
+            height: 179pt;            /* sedikit < 180pt agar tidak muncul halaman ke-2 */
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: "DejaVu Sans", sans-serif;
+            color: #0f4a3a;
+        }
+
+        .card {
+            position: absolute;
+            top: 0; left: 0;
+            width: 288pt;
+            height: 180pt;
+            overflow: hidden;
+            page-break-inside: avoid;
+            page-break-after: avoid;
+        }
+
+        .bg {
+            position: absolute;
+            top: 0; left: 0;
+            width: 288pt;
+            height: 180pt;
+        }
+
+        table { border-collapse: collapse; table-layout: fixed; }
+        td    { vertical-align: middle; }
+
+        /* ===== BINGKAI LOGO / FOTO (dibuat otomatis) ===== */
+        .frame {
+            position: absolute;
+            left: {{ round($frameL, 2) }}pt;
+            top: {{ round($frameT, 2) }}pt;
+            width: {{ round($frameW, 2) }}pt;
+            height: {{ round($frameH, 2) }}pt;
+            border: {{ $border }}pt solid #d8a928;
+            border-radius: 7pt;
+            background: #ffffff;
+            overflow: hidden;
+        }
+        .frame img {
+            position: absolute;
+            left: {{ round($ix, 2) }}pt;
+            top: {{ round($iy, 2) }}pt;
+            width: {{ round($iw, 2) }}pt;
+            height: {{ round($ih, 2) }}pt;
+        }
+
+        /* ===== NAMA (tanpa bar) ===== */
+        .name-box {
+            position: absolute;
+            left: 84pt;
+            top: 80.5pt;
+            width: 132pt;
+            height: 19pt;
+        }
+        .name-box table { width: 132pt; height: 19pt; }
+        .name-box td    { padding: 0; vertical-align: middle; }
+        .name {
+            font-weight: bold;
+            color: #0f4a3a;
+            font-size: {{ round($nameSize, 2) }}pt;
+            line-height: {{ round($nameLine, 2) }}pt;
+        }
+
+        /* ===== QR (di dalam bracket) ===== */
+        .qr {
+            position: absolute;
+            left: 238.5pt;
+            top: 71.5pt;
+            width: 33.5pt;
+            height: 33.5pt;
+        }
+
+        /* ===== NOMOR ANGGOTA & MASA BERLAKU (tanpa bar) ===== */
+        .field {
+            position: absolute;
+            top: 150.4pt;
+            height: 13pt;
+        }
+        .field table { height: 13pt; }
+        .field td    { padding: 0; vertical-align: middle; }
+        .field .value {
+            font-weight: bold;
+            color: #0f4a3a;
+            white-space: nowrap;
+        }
+        .f-number   { left: 13.2pt;  width: 125pt; }
+        .f-number table   { width: 125pt; }
+        .f-validity { left: 158.5pt; width: 104pt; }
+        .f-validity table { width: 104pt; }
     </style>
 </head>
 <body>
     <div class="card">
-        <div class="accent"></div>
-        <div class="header">
-            <table class="header-table">
-                <tr>
-                    <td class="logo-cell"><div class="logo-frame"><img class="logo" src="{{ $logo }}" alt="Logo ASKI-PTMA"></div></td>
-                    <td class="brand-cell">
-                        <div class="brand">ASKI-PTMA</div>
-                        <div class="document-title">{{ $data['title'] ?? 'Kartu Anggota' }}</div>
-                    </td>
-                    <td class="badge-cell"><span class="badge">KARTU RESMI</span></td>
-                </tr>
-            </table>
+        <img class="bg" src="{{ $bg }}" alt="">
+
+        {{-- Logo anggota / instansi / foto profil, bingkai mengikuti gambar --}}
+        @if (!empty($profileImage))
+            <div class="frame">
+                <img src="{{ $profileImage }}" alt="">
+            </div>
+        @endif
+
+        {{-- Nama --}}
+        <div class="name-box">
+            <table><tr><td><div class="name">{{ $name }}</div></td></tr></table>
         </div>
-        <div class="body">
-            <div class="eyebrow">Anggota</div>
-            <div class="member-name">{{ $data['name'] ?? '-' }}</div>
-            <div class="member-type">{{ ($data['account_type'] ?? 'individual') === 'institution' ? 'Anggota Institusi' : 'Anggota Individu' }}</div>
-            @if (($data['account_type'] ?? null) === 'institution' && filled($data['institution_name'] ?? null))
-                <div class="institution">{{ $data['institution_name'] }}</div>
-            @endif
+
+        {{-- QR verifikasi --}}
+        @if (!empty($verificationQr))
+            <img class="qr" src="{{ $verificationQr }}" alt="QR verifikasi">
+        @endif
+
+        {{-- Nomor anggota --}}
+        <div class="field f-number">
+            <table><tr><td><div class="value" style="font-size: {{ round($numSize, 2) }}pt;">{{ $number }}</div></td></tr></table>
         </div>
-        <div class="footer">
-            <table class="details-table">
-                <tr>
-                    <td class="number-cell">
-                        <div class="detail-label">Nomor Anggota</div>
-                        <div class="number">{{ $data['member_number'] ?? '-' }}</div>
-                    </td>
-                    <td>
-                        <div class="detail-label">Masa Berlaku</div>
-                        <div class="period">{{ \Illuminate\Support\Carbon::parse($data['period_start'])->format('d/m/Y') }} - {{ \Illuminate\Support\Carbon::parse($data['period_end'])->format('d/m/Y') }}</div>
-                    </td>
-                </tr>
-            </table>
-            <div class="issued">Terbit {{ \Illuminate\Support\Carbon::parse($data['issued_at'])->format('d/m/Y') }} · {{ $data['number'] ?? '' }}</div>
+
+        {{-- Masa berlaku --}}
+        <div class="field f-validity">
+            <table><tr><td><div class="value" style="font-size: {{ round($valSize, 2) }}pt;">{{ $validity }}</div></td></tr></table>
         </div>
     </div>
 </body>

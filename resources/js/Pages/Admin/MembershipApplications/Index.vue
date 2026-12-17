@@ -33,7 +33,7 @@ watch(searchTerm, (value) => {
     window.clearTimeout(searchTimer);
     if (value === (props.filters.q || '')) return;
 
-    searchTimer = window.setTimeout(applyFilters, 450);
+    searchTimer = window.setTimeout(applyFilters, 1000);
 });
 
 watch(() => props.filters, (filters) => {

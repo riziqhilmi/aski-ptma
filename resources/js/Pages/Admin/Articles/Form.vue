@@ -27,13 +27,13 @@ const submit = () => {
 <template>
     <Head :title="isEditing ? 'Ubah Artikel' : 'Tambah Artikel'" />
     <AdminLayout>
-        <div class="mx-auto max-w-5xl">
+        <div class="mx-auto max-w-5xl min-w-0">
         <Link :href="route('admin.articles.index')" class="text-sm font-semibold text-aski-700 hover:text-aski-900">← Kembali ke Berita</Link>
         <p class="mt-5 text-sm font-semibold uppercase tracking-wide text-aski-700">Publikasi · Berita</p>
-        <h1 class="mt-1 text-3xl font-bold text-aski-900">{{ isEditing ? 'Ubah Artikel' : 'Tambah Artikel' }}</h1>
+        <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">{{ isEditing ? 'Ubah Artikel' : 'Tambah Artikel' }}</h1>
         <p class="mt-2 text-sm text-slate-600">Susun berita untuk dibagikan kepada pengunjung website.</p>
 
-        <form class="card mt-6 grid gap-5 p-5 sm:p-7 md:grid-cols-2" @submit.prevent="submit">
+        <form class="card mt-5 grid min-w-0 gap-5 p-4 sm:mt-6 sm:p-7 md:grid-cols-2" @submit.prevent="submit">
             <div class="md:col-span-2">
                 <label class="block text-sm font-semibold text-aski-900">Judul <span aria-hidden="true">(wajib)</span>
                     <input v-model="form.title" required aria-required="true" :aria-invalid="Boolean(form.errors.title)" class="mt-2 min-h-11 w-full rounded-xl border-slate-300 focus:border-aski-500 focus:ring-aski-500" />
@@ -75,8 +75,8 @@ const submit = () => {
                 <InputError :message="form.errors.body" class="mt-2" />
             </div>
             <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end md:col-span-2">
-                <Link :href="route('admin.articles.index')" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-700">Batal</Link>
-                <button class="btn-primary inline-flex min-h-11 items-center justify-center" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : 'Simpan Artikel' }}</button>
+                <Link :href="route('admin.articles.index')" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-700 sm:w-auto">Batal</Link>
+                <button class="btn-primary inline-flex min-h-11 w-full items-center justify-center sm:w-auto" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : 'Simpan Artikel' }}</button>
             </div>
         </form>
         </div>

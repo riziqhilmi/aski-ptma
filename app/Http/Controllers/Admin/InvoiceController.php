@@ -20,6 +20,7 @@ class InvoiceController extends Controller
 
         return Inertia::render('Admin/Invoices/Index', [
             'invoices' => Invoice::with('user')
+                ->whereIn('status', array_keys(Invoice::statusLabels()))
                 ->when(array_key_exists($status, Invoice::statusLabels()), fn ($query) => $query->where('status', $status))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($query) use ($search) {
@@ -38,6 +39,7 @@ class InvoiceController extends Controller
 
     public function pdf(Invoice $invoice)
     {
+        abort_unless(array_key_exists($invoice->status, Invoice::statusLabels()), 404);
         $this->authorize('view', $invoice);
         $invoice->load(['user', 'payments', 'application']);
         $qrCodePath = app(InvoiceQrCode::class)->temporaryPngPath($invoice->public_url);
@@ -60,6 +62,7 @@ class InvoiceController extends Controller
 
     public function view(Invoice $invoice): Response
     {
+        abort_unless(array_key_exists($invoice->status, Invoice::statusLabels()), 404);
         $this->authorize('view', $invoice);
         $invoice->load(['user', 'payments', 'application']);
         return Inertia::render('Admin/Invoices/Show', ['invoice' => $invoice, 'paymentSetting' => PaymentSetting::current(), 'statusLabels' => Invoice::statusLabels(), 'paymentStatusLabels' => \App\Models\Payment::statusLabels()]);

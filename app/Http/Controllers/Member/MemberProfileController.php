@@ -20,6 +20,7 @@ class MemberProfileController extends Controller
 
         return Inertia::render('Member/Profile/Edit', [
             'user' => $user->only('name', 'email'),
+            'accountTypeLocked' => $user->hasVerifiedMembershipPayment(),
             'profile' => $profile->only(
                 'account_type',
                 'sentra_status',

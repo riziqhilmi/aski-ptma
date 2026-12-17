@@ -27,13 +27,13 @@ const submit = () => {
 <template>
     <Head :title="isEditing ? 'Ubah Pengurus' : 'Tambah Pengurus'" />
     <AdminLayout>
-        <div class="mx-auto max-w-4xl">
+        <div class="mx-auto max-w-4xl min-w-0">
         <Link :href="route('admin.organization-members.index')" class="text-sm font-semibold text-aski-700 hover:text-aski-900">← Kembali ke Struktur Organisasi</Link>
         <p class="mt-5 text-sm font-semibold uppercase tracking-wide text-aski-700">Publikasi · Struktur Organisasi</p>
-        <h1 class="mt-1 text-3xl font-bold text-aski-900">{{ isEditing ? 'Ubah Pengurus' : 'Tambah Pengurus' }}</h1>
+        <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">{{ isEditing ? 'Ubah Pengurus' : 'Tambah Pengurus' }}</h1>
         <p class="mt-2 text-sm text-slate-600">Atur identitas, jabatan, urutan, dan status pengurus yang ditampilkan di website.</p>
 
-        <form class="card mt-6 grid gap-5 p-5 sm:p-7 md:grid-cols-2" @submit.prevent="submit">
+        <form class="card mt-5 grid min-w-0 gap-5 p-4 sm:mt-6 sm:p-7 md:grid-cols-2" @submit.prevent="submit">
             <div>
                 <label class="block text-sm font-semibold text-aski-900">Nama <span aria-hidden="true">(wajib)</span>
                     <input v-model="form.name" required aria-required="true" :aria-invalid="Boolean(form.errors.name)" class="mt-2 min-h-11 w-full rounded-xl border-slate-300 focus:border-aski-500 focus:ring-aski-500" />
@@ -75,8 +75,8 @@ const submit = () => {
                 <InputError :message="form.errors.description" class="mt-2" />
             </div>
             <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end md:col-span-2">
-                <Link :href="route('admin.organization-members.index')" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-700">Batal</Link>
-                <button class="btn-primary inline-flex min-h-11 items-center justify-center" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : 'Simpan Pengurus' }}</button>
+                <Link :href="route('admin.organization-members.index')" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 px-5 font-semibold text-slate-700 sm:w-auto">Batal</Link>
+                <button class="btn-primary inline-flex min-h-11 w-full items-center justify-center sm:w-auto" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : 'Simpan Pengurus' }}</button>
             </div>
         </form>
         </div>

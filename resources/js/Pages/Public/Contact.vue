@@ -16,6 +16,11 @@ const instagramHref = computed(() => {
     if (!value) return null;
     return /^https?:\/\//i.test(value) ? value : `https://instagram.com/${value.replace(/^@/, '')}`;
 });
+const socialLinks = computed(() => [
+    { label: 'TikTok', href: metadata.value.tiktok },
+    { label: 'Facebook', href: metadata.value.facebook },
+    { label: 'YouTube', href: metadata.value.youtube },
+].filter((item) => /^https?:\/\//i.test(String(item.href || '').trim())));
 </script>
 
 <template>
@@ -69,6 +74,14 @@ const instagramHref = computed(() => {
                     <p class="text-xs font-bold uppercase tracking-[0.14em] text-aski-700">Website</p>
                     <a v-if="websiteHref" :href="websiteHref" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex break-all text-base font-semibold text-aski-900 hover:text-aski-700">{{ metadata.website }}</a>
                     <p v-else class="mt-3 text-sm text-slate-500">Belum tersedia</p>
+                </article>
+                <article v-if="socialLinks.length" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:col-span-2 sm:p-6">
+                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-aski-700">Media Sosial</p>
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        <a v-for="item in socialLinks" :key="item.label" :href="item.href" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-aski-100 bg-aski-50 px-4 text-sm font-semibold text-aski-800 transition hover:border-aski-200 hover:bg-aski-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+                            {{ item.label }} <span aria-hidden="true">↗</span>
+                        </a>
+                    </div>
                 </article>
             </div>
         </section>

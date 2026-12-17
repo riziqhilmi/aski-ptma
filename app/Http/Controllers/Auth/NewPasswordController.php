@@ -38,6 +38,18 @@ class NewPasswordController extends Controller
             'token' => 'required',
             'email' => 'required|email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'token.required' => 'Token pengaturan ulang tidak tersedia. Minta tautan baru.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Masukkan alamat email dengan format yang benar.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.confirmed' => 'Konfirmasi kata sandi belum sama.',
+            'password.min' => 'Kata sandi minimal :min karakter.',
+            'password.letters' => 'Kata sandi harus memuat huruf.',
+            'password.mixed' => 'Kata sandi harus memuat huruf besar dan huruf kecil.',
+            'password.numbers' => 'Kata sandi harus memuat angka.',
+            'password.symbols' => 'Kata sandi harus memuat simbol.',
+            'password.uncompromised' => 'Kata sandi ini pernah ditemukan dalam kebocoran data. Gunakan kata sandi lain.',
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
@@ -59,11 +71,13 @@ class NewPasswordController extends Controller
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         if ($status == Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('status', __($status));
+            return redirect()->route('login')->with('status', 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.');
         }
 
         throw ValidationException::withMessages([
-            'email' => [trans($status)],
+            'email' => [$status === Password::RESET_THROTTLED
+                ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
+                : 'Tautan pengaturan ulang tidak valid atau sudah kedaluwarsa. Minta tautan baru.'],
         ]);
     }
 }

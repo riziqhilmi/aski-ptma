@@ -58,6 +58,9 @@ class MembershipApplicationController extends Controller
             $allowedFields = ['name', 'email', 'account_type', 'phone', 'address', 'institution_name', 'responsible_name', 'responsible_position'];
             $revisionData = $revisionRequest?->revision_data ?? [];
             $requestedFields = array_values(array_intersect($revisionData['requested_fields'] ?? [], $allowedFields));
+            if ($request->user()->hasVerifiedMembershipPayment()) {
+                $requestedFields = array_values(array_filter($requestedFields, fn (string $field): bool => $field !== 'account_type'));
+            }
             // Older revision records predate the requested-fields snapshot.
             // Keep those requests editable using the supported profile fields.
             if (! array_key_exists('requested_fields', $revisionData)) {

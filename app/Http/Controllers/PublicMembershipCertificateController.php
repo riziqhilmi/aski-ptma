@@ -30,6 +30,10 @@ class PublicMembershipCertificateController extends Controller
             $profileImageDisk = 'public';
         }
         $holderImage = $this->profileImageDataUri($profileImagePath, $profileImageDisk);
+        $hasMembershipCard = IssuedMembershipDocument::query()
+            ->where('membership_id', $document->membership_id)
+            ->where('type', IssuedMembershipDocument::CARD)
+            ->exists();
 
         return view('public.membership-certificate', [
             'document' => $document,
@@ -42,6 +46,8 @@ class PublicMembershipCertificateController extends Controller
             'periodStart' => $snapshot['period_start'] ?? null,
             'periodEnd' => $snapshot['period_end'] ?? null,
             'periodIsCurrent' => $periodIsCurrent,
+            'isCardVerification' => request()->routeIs('public.membership-cards.show'),
+            'cardDownloadUrl' => $hasMembershipCard ? route('public.membership-cards.download', ['token' => $token]) : null,
         ]);
     }
 
@@ -52,6 +58,23 @@ class PublicMembershipCertificateController extends Controller
 
         $pdf = $documents->refreshCertificate($document);
         $filename = (Str::slug(str_replace(['/', '\\'], '-', $document->number), '-') ?: 'sertifikat-keanggotaan').'.pdf';
+
+        return response()->streamDownload(static function () use ($pdf) {
+            echo $pdf;
+        }, $filename, ['Content-Type' => 'application/pdf']);
+    }
+
+    public function downloadCard(string $token, MembershipDocumentService $documents): StreamedResponse
+    {
+        $certificate = $this->findCertificate($token);
+        $card = IssuedMembershipDocument::query()
+            ->where('membership_id', $certificate->membership_id)
+            ->where('type', IssuedMembershipDocument::CARD)
+            ->firstOrFail();
+        abort_unless($this->isSafeDocumentPath($card->file_path), 404);
+
+        $pdf = $documents->refreshCard($card);
+        $filename = (Str::slug(str_replace(['/', '\\'], '-', $card->number), '-') ?: 'kartu-anggota').'.pdf';
 
         return response()->streamDownload(static function () use ($pdf) {
             echo $pdf;

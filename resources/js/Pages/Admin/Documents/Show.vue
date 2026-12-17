@@ -24,19 +24,23 @@ const confirmDelete = () => {
 <template>
     <Head :title="document.title" />
     <AdminLayout>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
+        <div class="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="min-w-0">
+                <Link :href="route('admin.documents.index')" class="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-aski-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.78 15.53a.75.75 0 0 1-1.06 0l-5-5a.75.75 0 0 1 0-1.06l5-5a.75.75 0 1 1 1.06 1.06L8.31 10l4.47 4.47a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd" /></svg>
+                    Kembali ke Dokumen Panduan
+                </Link>
                 <p class="text-sm font-semibold uppercase tracking-wide text-aski-700">Publikasi · Detail Dokumen</p>
-                <h1 class="mt-1 text-3xl font-bold text-aski-900">{{ document.title }}</h1>
+                <h1 class="mt-1 break-words text-2xl font-bold text-aski-900 sm:text-3xl">{{ document.title }}</h1>
             </div>
-            <div class="flex flex-wrap gap-3">
-                <a :href="route('admin.documents.download', document.id)" class="btn-primary inline-flex min-h-10 items-center justify-center">Unduh PDF</a>
-                <Link :href="route('admin.documents.edit', document.id)" class="inline-flex min-h-10 items-center rounded-lg border border-aski-200 px-4 font-semibold text-aski-700">Ubah</Link>
-                <button class="inline-flex min-h-10 items-center rounded-lg border border-red-200 px-4 font-semibold text-red-700 hover:bg-red-50" @click="remove">Hapus</button>
+            <div class="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+                <a :href="route('admin.documents.download', document.id)" class="btn-primary inline-flex min-h-11 items-center justify-center">Unduh PDF</a>
+                <Link :href="route('admin.documents.edit', document.id)" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-aski-200 px-4 font-semibold text-aski-700">Ubah</Link>
+                <button class="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 px-4 font-semibold text-red-700 hover:bg-red-50" @click="remove">Hapus</button>
             </div>
         </div>
 
-        <div class="card mt-6 grid gap-0 overflow-hidden sm:grid-cols-2">
+        <div class="card mt-5 grid min-w-0 gap-0 overflow-hidden sm:mt-6 sm:grid-cols-2">
             <div class="border-b border-slate-100 p-5 sm:px-6"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kategori</p><p class="mt-2 font-semibold text-slate-900">{{ document.category_label }}</p></div>
             <div class="border-b border-slate-100 p-5 sm:px-6"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status</p><p class="mt-2"><StatusBadge :status="document.status" :label="document.status_label" /></p></div>
             <div class="border-b border-slate-100 p-5 sm:px-6"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nama File</p><p class="mt-2 break-all font-semibold text-slate-900">{{ document.original_filename }}</p></div>

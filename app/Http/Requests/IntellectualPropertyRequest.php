@@ -8,12 +8,16 @@ class IntellectualPropertyRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === 'member';
+        return in_array($this->user()?->role, ['member', 'admin'], true);
     }
 
     public function rules(): array
     {
         $record = $this->route('intellectualProperty');
+        $ipType = $record instanceof \App\Models\IntellectualProperty ? $record->ip_type : 'Hak Cipta';
+        $isCopyright = $ipType === 'Hak Cipta';
+        $preserveMissingSintaFields = $record instanceof \App\Models\IntellectualProperty
+            && $record->imported_from_sinta;
         $legacyMissingWorkType = $record instanceof \App\Models\IntellectualProperty
             && blank(data_get($record->type_details, 'work_type'));
         $workTypes = [
@@ -27,13 +31,13 @@ class IntellectualPropertyRequest extends FormRequest
             'application_date' => ['required', 'date'],
             'creator' => ['required', 'string', 'max:255'],
             'rights_holder' => ['required', 'string', 'max:255'],
-            'ip_type' => ['required', 'in:Hak Cipta'],
+            'ip_type' => ['required', 'in:'.$ipType],
             'recordation_number' => ['nullable', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:500'],
-            'first_published_at' => ['required', 'date'],
-            'protection_period' => ['required', 'string', 'max:255'],
-            'type_details' => ['nullable', 'array'],
-            'type_details.work_type' => [$legacyMissingWorkType ? 'nullable' : 'required', 'in:'.implode(',', $workTypes)],
+            'first_published_at' => [$isCopyright && ! $preserveMissingSintaFields ? 'required' : 'nullable', 'date'],
+            'protection_period' => [$isCopyright && ! $preserveMissingSintaFields ? 'required' : 'nullable', 'string', 'max:255'],
+            'type_details' => [$isCopyright && ! $preserveMissingSintaFields ? 'nullable' : 'prohibited', 'array'],
+            'type_details.work_type' => [$isCopyright && ! $preserveMissingSintaFields ? ($legacyMissingWorkType ? 'nullable' : 'required') : 'prohibited', 'in:'.implode(',', $workTypes)],
         ];
     }
 

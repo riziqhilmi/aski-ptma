@@ -21,6 +21,10 @@ class SiteContentRequest extends FormRequest
             'metadata.address' => ['nullable', 'string', 'max:1000'],
             'metadata.instagram' => ['nullable', 'string', 'max:255'],
             'metadata.website' => ['nullable', 'url', 'max:255'],
+            'metadata.tiktok' => ['nullable', 'url', 'max:255'],
+            'metadata.facebook' => ['nullable', 'url', 'max:255'],
+            'metadata.youtube' => ['nullable', 'url', 'max:255'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
@@ -34,6 +38,21 @@ class SiteContentRequest extends FormRequest
             'metadata.address' => 'alamat',
             'metadata.instagram' => 'Instagram',
             'metadata.website' => 'website',
+            'metadata.tiktok' => 'tautan TikTok',
+            'metadata.facebook' => 'tautan Facebook',
+            'metadata.youtube' => 'tautan YouTube',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'logo.image' => 'Logo harus berupa gambar yang valid.',
+            'logo.mimes' => 'Logo harus berformat JPG, PNG, atau WebP.',
+            'logo.max' => 'Ukuran logo maksimal 4 MB.',
+            'metadata.tiktok.url' => 'Tautan TikTok harus berupa URL yang valid.',
+            'metadata.facebook.url' => 'Tautan Facebook harus berupa URL yang valid.',
+            'metadata.youtube.url' => 'Tautan YouTube harus berupa URL yang valid.',
         ];
     }
 }

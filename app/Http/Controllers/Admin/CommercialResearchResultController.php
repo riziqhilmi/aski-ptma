@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Exports\CommercialResearchResultsExport;
 use App\Exports\CommercialResearchResultsImportTemplateExport;
 use App\Imports\CommercialResearchResultsImport;
+use App\Http\Requests\CommercialResearchResultRequest;
 use App\Models\CommercialResearchResult;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,25 @@ class CommercialResearchResultController extends Controller
         return Inertia::render('Admin/CommercialResearchResults/Show', [
             'record' => $commercialResearchResult->load('user.memberProfile'),
         ]);
+    }
+
+    public function edit(CommercialResearchResult $commercialResearchResult): Response
+    {
+        $this->authorize('update', $commercialResearchResult);
+
+        return Inertia::render('Member/CommercialResearchResults/Form', [
+            'record' => $commercialResearchResult,
+            'adminMode' => true,
+        ]);
+    }
+
+    public function update(CommercialResearchResultRequest $request, CommercialResearchResult $commercialResearchResult): RedirectResponse
+    {
+        $this->authorize('update', $commercialResearchResult);
+        $commercialResearchResult->update($request->validated());
+
+        return redirect()->route('admin.commercial-research-results.show', $commercialResearchResult)
+            ->with('success', 'Hasil riset berhasil diperbarui.');
     }
 
     public function export(Request $request): BinaryFileResponse

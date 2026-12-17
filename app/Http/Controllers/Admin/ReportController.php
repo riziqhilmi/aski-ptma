@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exports\AdminReportExport;
 use App\Models\Article;
 use App\Models\IntellectualProperty;
 use App\Models\Invoice;
@@ -10,11 +11,44 @@ use App\Models\Membership;
 use App\Models\Payment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ReportController extends Controller
 {
+    public function export(Request $request): BinaryFileResponse
+    {
+        $validated = $request->validate([
+            'period_start' => ['nullable', 'date'],
+            'period_end' => ['nullable', 'date'],
+            'categories' => ['required', 'array', 'min:1'],
+            'categories.*' => ['required', 'string', 'distinct', 'in:members,payments,hki,articles'],
+        ]);
+        $periodStart = $validated['period_start'] ?? null;
+        $periodEnd = $validated['period_end'] ?? null;
+        if ($periodStart && $periodEnd && $periodEnd < $periodStart) {
+            throw ValidationException::withMessages(['period_end' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.']);
+        }
+        $categories = array_values(array_unique($validated['categories']));
+        $categoryLabels = [
+            'members' => 'anggota',
+            'payments' => 'pembayaran',
+            'hki' => 'hki',
+            'articles' => 'berita-terbit',
+        ];
+        $filenameParts = collect($categories)->map(fn (string $category) => $categoryLabels[$category])->all();
+        $periodPart = $periodStart || $periodEnd
+            ? '-'.($periodStart ?: 'awal').'-'.($periodEnd ?: 'akhir')
+            : '-semua-periode';
+        $filename = 'laporan-aski-'.Str::slug(implode('-', $filenameParts)).$periodPart.'.xlsx';
+
+        return Excel::download(new AdminReportExport($periodStart, $periodEnd, $categories), $filename);
+    }
+
     public function index(Request $request): Response
     {
         $periodStart = $request->date('period_start');

@@ -17,44 +17,42 @@ const hasRejectedPayment = () => payments().some((payment) => payment.status ===
 <template>
     <Head :title="`Invoice ${invoice.number}`" />
     <MemberLayout>
-        <div class="mx-auto max-w-6xl">
+        <div class="mx-auto min-w-0 max-w-6xl">
             <Link :href="route('member.invoices.index')" class="inline-flex min-h-9 items-center text-sm font-semibold text-aski-700 hover:text-aski-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">← Kembali ke Tagihan</Link>
 
-            <header class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div class="min-w-0"><p class="text-sm font-semibold uppercase tracking-wide text-aski-700">Tagihan &amp; Pembayaran</p><h1 class="mt-1 text-3xl font-bold text-aski-900">Invoice Tagihan</h1><p class="mt-1 break-all text-sm text-slate-500">{{ invoice.number }}</p></div>
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <StatusBadge class="min-h-12 justify-center px-4 text-sm" :status="invoice.status" :label="statusLabels[invoice.status] || 'Status tidak dikenal'" />
-                    <a :href="route('member.invoices.pdf', invoice.id)" class="btn-primary inline-flex min-h-10 items-center justify-center gap-2 px-4 text-sm"><svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2.75a.75.75 0 0 1 .75.75v7.69l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22V3.5a.75.75 0 0 1 .75-.75Z"/><path d="M3.5 13.75a.75.75 0 0 1 .75.75v1A1.75 1.75 0 0 0 6 17.25h8A1.75 1.75 0 0 0 15.75 15.5v-1a.75.75 0 0 1 1.5 0v1A3.25 3.25 0 0 1 14 18.75H6A3.25 3.25 0 0 1 2.75 15.5v-1a.75.75 0 0 1 .75-.75Z"/></svg>Unduh Invoice</a>
+            <header class="mt-4 flex min-w-0 flex-col gap-3 sm:mt-5 sm:flex-row sm:items-end sm:justify-between">
+                <div class="min-w-0"><p class="text-sm font-semibold uppercase tracking-wide text-aski-700">Tagihan &amp; Pembayaran</p><h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">Invoice Tagihan</h1><p class="mt-1 break-all text-sm text-slate-500">{{ invoice.number }}</p></div>
+                <div class="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+                    <StatusBadge class="min-h-10 justify-center px-4 text-sm" :status="invoice.status" :label="statusLabels[invoice.status] || 'Status tidak dikenal'" />
+                    <a :href="route('member.invoices.pdf', invoice.id)" class="btn-primary inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm"><svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2.75a.75.75 0 0 1 .75.75v7.69l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22V3.5a.75.75 0 0 1 .75-.75Z"/><path d="M3.5 13.75a.75.75 0 0 1 .75.75v1A1.75 1.75 0 0 0 6 17.25h8A1.75 1.75 0 0 0 15.75 15.5v-1a.75.75 0 0 1 1.5 0v1A3.25 3.25 0 0 1 14 18.75H6A3.25 3.25 0 0 1 2.75 15.5v-1a.75.75 0 0 1 .75-.75Z"/></svg>Unduh Invoice</a>
                 </div>
             </header>
 
-            <div class="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div class="mt-4 grid min-w-0 items-start gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 <article class="card min-w-0 overflow-hidden">
-                    <div class="border-b border-slate-100 px-5 py-5 sm:px-7">
-                        <div class="flex items-start justify-between gap-4">
-                    <div class="flex min-w-0 items-center gap-3"><img src="/images/logo-aski.png" alt="Logo ASKI-PTMA" class="h-11 w-11 shrink-0 object-contain"><div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">ASKI-PTMA</p><h2 class="mt-0.5 text-lg font-bold text-aski-900">Invoice Keanggotaan</h2></div></div>
-                            <StatusBadge class="shrink-0" :status="invoice.status" :label="statusLabels[invoice.status] || 'Status tidak dikenal'" />
-                        </div>
+                    <div class="border-b border-slate-100 px-4 py-4 sm:px-7 sm:py-5">
+                        <div class="flex min-w-0 items-center gap-3"><img src="/images/logo-aski.png" alt="Logo ASKI-PTMA" class="h-10 w-10 shrink-0 object-contain sm:h-11 sm:w-11"><div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">ASKI-PTMA</p><h2 class="mt-0.5 text-base font-bold text-aski-900 sm:text-lg">Invoice Keanggotaan</h2></div></div>
                     </div>
 
-                    <div class="px-5 sm:px-7">
+                    <div class="px-4 sm:px-7">
                         <div v-if="verifiedPayment()" role="status" class="mt-5 flex gap-3 rounded-xl border border-aski-200 bg-aski-50 p-4 text-sm text-aski-900">
                             <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm3.28 5.78a.75.75 0 0 0-1.06-1.06L9 9.94 7.78 8.72a.75.75 0 1 0-1.06 1.06l1.75 1.75a.75.75 0 0 0 1.06 0l3.75-3.75Z" clip-rule="evenodd"/></svg>
                             <p><span class="font-semibold">Pembayaran terverifikasi.</span><span class="mt-0.5 block">{{ formatDateTime(verifiedPayment().reviewed_at || verifiedPayment().created_at) }}</span></p>
                         </div>
 
-                        <dl class="grid gap-4 border-b border-slate-100 py-5 sm:grid-cols-3">
+                        <dl class="grid grid-cols-2 gap-x-3 gap-y-4 border-b border-slate-100 py-4 sm:grid-cols-3 sm:gap-4 sm:py-5">
                             <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal Terbit</dt><dd class="mt-1.5 text-sm font-semibold text-slate-900">{{ formatDateOnly(invoice.issued_at) }}</dd></div>
                             <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jatuh Tempo</dt><dd class="mt-1.5 text-sm font-semibold text-slate-900">{{ formatDateOnly(invoice.due_at) }}</dd></div>
                             <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Durasi Keanggotaan</dt><dd class="mt-1.5 text-sm font-semibold text-slate-900">{{ invoice.duration_months }} bulan</dd></div>
                         </dl>
 
-                        <div class="grid gap-5 border-b border-slate-100 py-5 sm:grid-cols-2">
+                        <div class="grid gap-4 border-b border-slate-100 py-4 sm:grid-cols-2 sm:gap-5 sm:py-5">
                             <div><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ditagihkan Kepada</p><p class="mt-1.5 font-semibold text-slate-900">{{ invoice.user.name }}</p><p class="mt-0.5 break-all text-sm text-slate-600">{{ invoice.user.email }}</p></div>
                             <div v-if="invoice.application"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jenis Permohonan</p><p class="mt-1.5 font-semibold text-slate-900">{{ invoice.application.application_type === 'renewal' ? 'Perpanjangan keanggotaan' : 'Keanggotaan baru' }}</p></div>
                         </div>
 
-                        <div tabindex="0" role="region" aria-label="Rincian invoice, gunakan gulir horizontal untuk melihat seluruh kolom" class="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+                        <div class="my-4 rounded-xl border border-slate-100 p-3 sm:hidden"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Rincian tagihan</p><p class="mt-2 text-sm font-semibold leading-5 text-slate-800">Iuran keanggotaan ASKI-PTMA</p><p class="mt-1 text-xs text-slate-500">Masa keanggotaan {{ invoice.duration_months }} bulan</p><div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm"><span class="text-slate-600">Jumlah 1</span><span class="break-words text-right font-semibold tabular-nums text-slate-900">{{ format(invoice.amount) }}</span></div><div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span class="font-semibold text-slate-700">Total Tagihan</span><span class="break-words text-right text-base font-bold tabular-nums text-aski-800">{{ format(invoice.amount) }}</span></div></div>
+                        <div tabindex="0" role="region" aria-label="Rincian invoice, gunakan gulir horizontal untuk melihat seluruh kolom" class="hidden overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700 sm:block">
                             <table class="my-5 w-full min-w-[520px] text-left text-sm">
                                 <thead class="bg-aski-50 text-aski-900"><tr><th scope="col" class="rounded-l-lg px-3 py-3 font-semibold">#</th><th scope="col" class="px-3 py-3 font-semibold">Deskripsi</th><th scope="col" class="px-3 py-3 text-right font-semibold">Jumlah</th><th scope="col" class="rounded-r-lg px-3 py-3 text-right font-semibold">Subtotal</th></tr></thead>
                                 <tbody><tr class="border-b border-slate-100"><td class="px-3 py-4 text-slate-500">1</td><td class="px-3 py-4 font-medium text-slate-800">Iuran keanggotaan ASKI-PTMA <span class="block text-xs font-normal text-slate-500">Masa keanggotaan {{ invoice.duration_months }} bulan</span></td><td class="px-3 py-4 text-right tabular-nums text-slate-700">1</td><td class="whitespace-nowrap px-3 py-4 text-right font-semibold tabular-nums text-slate-900">{{ format(invoice.amount) }}</td></tr></tbody>
@@ -65,7 +63,7 @@ const hasRejectedPayment = () => payments().some((payment) => payment.status ===
                     <div class="border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7"><p class="text-xs leading-5 text-slate-500">Nominal dan status invoice mengikuti data tagihan pada sistem.</p></div>
                 </article>
 
-                <aside class="space-y-5">
+                <aside class="min-w-0 space-y-4 sm:space-y-5">
                     <section class="card overflow-hidden">
                         <div class="border-b border-slate-100 px-5 py-4"><h2 class="font-semibold text-aski-900">Pembayaran</h2><p class="mt-1 text-sm text-slate-500">Instruksi dan status bukti.</p></div>
                         <div class="p-5">

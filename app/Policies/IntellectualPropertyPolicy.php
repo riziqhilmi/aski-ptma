@@ -24,7 +24,8 @@ class IntellectualPropertyPolicy
 
     public function update(User $user, IntellectualProperty $intellectualProperty): bool
     {
-        return $user->role === 'member' && $intellectualProperty->user_id === $user->id;
+        return $user->role === 'admin'
+            || ($user->role === 'member' && $intellectualProperty->user_id === $user->id);
     }
 
     public function delete(User $user, IntellectualProperty $intellectualProperty): bool

@@ -19,6 +19,7 @@ const props = defineProps({
 const chartCanvas = ref(null);
 let chartInstance = null;
 const filterForm = ref({ ...props.filters });
+let searchTimer;
 const importForm = useForm({ file: null });
 const importInput = ref(null);
 const importFileName = ref('');
@@ -27,9 +28,17 @@ const chartLabels = props.chart.map((item) => {
     return item.label;
 });
 
-const applyFilters = () => router.get(route('admin.intellectual-properties.index'), filterForm.value, {
-    preserveState: true,
-    preserveScroll: true,
+const applyFilters = () => {
+    window.clearTimeout(searchTimer);
+    router.get(route('admin.intellectual-properties.index'), filterForm.value, {
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
+
+watch(() => filterForm.value.q, () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(applyFilters, 1000);
 });
 
 const exportUrl = () => route('admin.intellectual-properties.export', filterForm.value);
@@ -91,22 +100,25 @@ watch(() => props.chart, async () => {
     renderChart();
 }, { deep: true });
 
-onBeforeUnmount(() => chartInstance?.destroy());
+onBeforeUnmount(() => {
+    window.clearTimeout(searchTimer);
+    chartInstance?.destroy();
+});
 </script>
 
 <template>
     <Head title="Data HKI" />
     <AdminLayout>
-        <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex min-w-0 flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
             <div>
                 <p class="text-sm font-semibold text-aski-700">DATA HKI</p>
-                <h1 class="mt-1 text-3xl font-bold text-aski-900">Semua Data HKI</h1>
+                <h1 class="mt-1 text-2xl font-bold text-aski-900 sm:text-3xl">Semua Data HKI</h1>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <a :href="exportUrl()" class="btn-primary">Export Excel</a>
-                <a :href="visualizationUrl()" class="inline-flex min-h-10 items-center rounded-lg border border-aski-200 bg-white px-3 py-2 text-sm font-semibold text-aski-700 hover:bg-aski-50">Visualisasi Template</a>
+            <div class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                <a :href="exportUrl()" class="btn-primary inline-flex min-h-11 items-center justify-center">Export Excel</a>
+                <a :href="visualizationUrl()" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-aski-200 bg-white px-3 py-2 text-sm font-semibold text-aski-700 hover:bg-aski-50">Visualisasi Template</a>
                 <input id="hki-import-file" ref="importInput" type="file" accept=".xlsx,.csv" class="sr-only" @change="onImportFileSelected" />
-                <button type="button" class="inline-flex min-h-10 items-center rounded-lg border border-aski-200 bg-white px-3 py-2 text-sm font-semibold text-aski-700 hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700" :disabled="importForm.processing" @click="chooseImportFile">{{ importForm.processing ? 'Mengimporâ€¦' : 'Import Excel' }}</button>
+                <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-aski-200 bg-white px-3 py-2 text-sm font-semibold text-aski-700 hover:bg-aski-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700" :disabled="importForm.processing" @click="chooseImportFile">{{ importForm.processing ? 'Mengimporâ€¦' : 'Import Excel' }}</button>
             </div>
         </div>
 
@@ -116,13 +128,16 @@ onBeforeUnmount(() => chartInstance?.destroy());
             <p v-if="importForm.errors.import" class="text-red-700">{{ importForm.errors.import }}</p>
         </div>
 
-        <div class="mt-7 grid gap-4 md:grid-cols-3">
-            <div class="card p-5"><p class="text-sm text-slate-500">Total HKI</p><p class="mt-2 text-3xl font-bold text-aski-900">{{ summary.total }}</p></div>
-            <div class="card p-5"><p class="text-sm text-slate-500">Jenis HKI</p><p class="mt-2 text-3xl font-bold text-aski-900">{{ summary.types }}</p></div>
-            <div class="card p-5"><p class="text-sm text-slate-500">Institusi Terkait</p><p class="mt-2 text-3xl font-bold text-aski-900">{{ summary.institutions }}</p></div>
+        <div class="mt-5 grid min-w-0 gap-3 sm:mt-7 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">
+            <div class="card p-4 sm:p-5"><p class="text-sm text-slate-500">Total HKI</p><p class="mt-2 text-3xl font-bold text-aski-900">{{ summary.total }}</p></div>
+            <div class="card p-4 sm:p-5"><p class="text-sm text-slate-500">Jenis HKI</p><p class="mt-2 text-3xl font-bold text-aski-900">{{ summary.types }}</p></div>
+            <div class="card p-4 sm:p-5"><p class="text-sm text-slate-500">Institusi Terkait</p><p class="mt-2 text-3xl font-bold text-aski-900">{{ summary.institutions }}</p></div>
         </div>
 
-        <form class="card mt-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5" @submit.prevent="applyFilters">
+        <form class="card mt-5 grid min-w-0 gap-3 p-4 sm:mt-6 sm:grid-cols-2 sm:gap-4 sm:p-5 lg:grid-cols-6" @submit.prevent="applyFilters">
+            <label class="sr-only" for="hki-search">Cari judul, nomor, pencipta, pemegang hak, atau Member</label>
+            <span id="hki-search-help" class="sr-only">Pencarian otomatis berjalan satu detik setelah Anda berhenti mengetik.</span>
+            <input id="hki-search" v-model="filterForm.q" type="search" maxlength="120" autocomplete="off" aria-describedby="hki-search-help" placeholder="Cari data HKI atau Member" class="min-h-11 min-w-0 rounded-lg border-slate-300 focus:border-aski-500 focus:ring-aski-500 lg:col-span-2" />
             <label class="sr-only" for="hki-period-start">Tanggal mulai</label>
             <input id="hki-period-start" v-model="filterForm.period_start" type="date" aria-label="Tanggal mulai" class="rounded-lg border-slate-300 focus:border-aski-500 focus:ring-aski-500" />
             <label class="sr-only" for="hki-period-end">Tanggal akhir</label>
@@ -142,9 +157,9 @@ onBeforeUnmount(() => chartInstance?.destroy());
                 <option value="month">Bulanan</option>
                 <option value="year">Tahunan</option>
             </select>
-            <div class="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-5">
-                <button class="btn-primary" type="submit">Terapkan Filter</button>
-                <Link :href="route('admin.intellectual-properties.index')" class="rounded-lg border border-aski-200 px-4 py-2 font-semibold text-aski-700">Reset</Link>
+            <div class="grid gap-2 sm:flex sm:flex-wrap sm:gap-3 sm:col-span-2 lg:col-span-6">
+                <button class="btn-primary inline-flex min-h-11 items-center justify-center" type="submit">Terapkan Filter</button>
+                <Link :href="route('admin.intellectual-properties.index')" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-aski-200 px-4 py-2 font-semibold text-aski-700">Reset</Link>
             </div>
         </form>
 
@@ -165,7 +180,18 @@ onBeforeUnmount(() => chartInstance?.destroy());
             </div>
         </div>
 
-        <div tabindex="0" role="region" aria-label="Tabel data HKI, gunakan gulir horizontal untuk melihat kolom lain" class="card mt-6 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700">
+        <p v-if="filters.q && records.data.length === 0" role="status" class="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-600">Tidak ada data HKI yang cocok dengan pencarian. Coba kata kunci lain atau reset filter.</p>
+        <div class="card mt-5 divide-y divide-aski-100 overflow-hidden sm:hidden">
+            <article v-for="record in records.data" :key="record.id" class="space-y-3 p-4">
+                <h2 class="break-words text-sm font-semibold leading-5 text-aski-900">{{ record.title }}</h2>
+                <div class="min-w-0 text-xs leading-5 text-slate-600"><p class="break-words font-medium text-slate-800">{{ record.user.name }}</p><p class="break-all">{{ record.user.email }}</p><p class="mt-1 break-words">{{ record.user.member_profile?.institution_name || '-' }}</p></div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-aski-50 px-2.5 py-1 text-xs font-semibold text-aski-800">{{ record.ip_type }}</span><span class="text-xs text-slate-500">{{ formatDateOnly(record.application_date) }}</span></div>
+                <Link :href="route('admin.intellectual-properties.show', record.id)" class="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-aski-200 px-3 text-sm font-semibold text-aski-700 hover:bg-aski-50">Lihat detail</Link>
+            </article>
+            <p v-if="records.data.length === 0" class="p-8 text-center text-sm text-slate-500">Belum ada data HKI.</p>
+        </div>
+
+        <div tabindex="0" role="region" aria-label="Tabel data HKI, gunakan gulir horizontal untuk melihat kolom lain" class="card mt-6 hidden overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700 sm:block">
             <table class="min-w-full text-left text-sm">
                 <thead class="bg-aski-50 text-aski-900">
                     <tr>
