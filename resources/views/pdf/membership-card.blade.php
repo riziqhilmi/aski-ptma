@@ -77,6 +77,113 @@
     }
     $frameL = $cx - $frameW / 2;
     $frameT = $cy - $frameH / 2;
+
+    /*
+     * ---------- Render bingkai + foto menjadi 1 gambar PNG (presisi) ----------
+     * DomPDF tidak bisa memotong gambar dengan sudut membulat & posisi "absolute"
+     * di dalam border kadang bergeser. Karena itu bingkai emas, foto (crop "cover"),
+     * dan sudut membulat digambar sekali lewat GD, lalu ditempel sebagai 1 gambar.
+     * Jika GD tidak tersedia / gambar gagal dibaca, otomatis memakai bingkai CSS.
+     */
+    $framed = null;
+    if (!empty($profileImage) && function_exists('imagecreatetruecolor')) {
+        try {
+            $raw = str_starts_with($profileImage, 'data:')
+                ? base64_decode(substr($profileImage, strpos($profileImage, ',') + 1))
+                : @file_get_contents($profileImage);
+            $src = $raw ? @imagecreatefromstring($raw) : false;
+
+            if ($src) {
+                $sw = imagesx($src); $sh = imagesy($src);
+                $S  = 16;                                   // px per pt (supersample 2x, lalu diperkecil)
+                $W  = (int) round($frameW * $S);
+                $H  = (int) round($frameH * $S);
+                $R  = 7 * $S;                               // radius luar (7pt)
+                $B  = (int) round($border * $S);            // tebal garis emas
+                $ri = max(0, $R - $B);                      // radius dalam
+
+                // rentang x pada baris y untuk persegi membulat
+                $span = function ($x1, $y1, $x2, $y2, $r, $y) {
+                    $dy = 0;
+                    if ($y < $y1 + $r)      { $dy = ($y1 + $r) - $y; }
+                    elseif ($y > $y2 - $r)  { $dy = $y - ($y2 - $r); }
+                    $dx = $r > 0 ? $r - sqrt(max(0, $r * $r - $dy * $dy)) : 0;
+                    return [(int) ceil($x1 + $dx), (int) floor($x2 - $dx)];
+                };
+
+                $cv = imagecreatetruecolor($W, $H);
+                imagealphablending($cv, false);
+                imagesavealpha($cv, true);
+                imagefill($cv, 0, 0, imagecolorallocatealpha($cv, 216, 169, 40, 127));
+
+                // 1) bingkai emas (gradasi vertikal)
+                $stops = [[246, 218, 110], [216, 169, 40], [232, 190, 70]];
+                for ($y = 0; $y < $H; $y++) {
+                    $t = $H > 1 ? $y / ($H - 1) : 0;
+                    $seg = $t < 0.5 ? 0 : 1;
+                    $u   = $t < 0.5 ? $t * 2 : ($t - 0.5) * 2;
+                    $c1 = $stops[$seg]; $c2 = $stops[$seg + 1];
+                    $col = imagecolorallocate($cv,
+                        (int) ($c1[0] + ($c2[0] - $c1[0]) * $u),
+                        (int) ($c1[1] + ($c2[1] - $c1[1]) * $u),
+                        (int) ($c1[2] + ($c2[2] - $c1[2]) * $u));
+                    [$xa, $xb] = $span(0, 0, $W - 1, $H - 1, $R, $y);
+                    imageline($cv, $xa, $y, $xb, $y, $col);
+                }
+
+                // 2) area dalam
+                $ix0 = $B; $iy0 = $B; $ix1 = $W - 1 - $B; $iy1 = $H - 1 - $B;
+                $inW = $ix1 - $ix0 + 1; $inH = $iy1 - $iy0 + 1;
+
+                if ($isIndividual) {
+                    // crop "cover": isi penuh area dalam, fokus agak ke atas (wajah)
+                    $tr = $inW / $inH;
+                    if ($sw / $sh > $tr) { $cropH = $sh; $cropW = $sh * $tr; $cropX = ($sw - $cropW) / 2; $cropY = 0; }
+                    else                 { $cropW = $sw; $cropH = $sw / $tr; $cropX = 0; $cropY = ($sh - $cropH) * 0.2; }
+                    $ph = imagecreatetruecolor($inW, $inH);
+                    imagefill($ph, 0, 0, imagecolorallocate($ph, 255, 255, 255));
+                    imagecopyresampled($ph, $src, 0, 0, (int) $cropX, (int) $cropY, $inW, $inH, (int) $cropW, (int) $cropH);
+                    for ($y = $iy0; $y <= $iy1; $y++) {
+                        [$xa, $xb] = $span($ix0, $iy0, $ix1, $iy1, $ri, $y);
+                        if ($xb >= $xa) {
+                            imagecopy($cv, $ph, $xa, $y, $xa - $ix0, $y - $iy0, $xb - $xa + 1, 1);
+                        }
+                    }
+                    imagedestroy($ph);
+                } else {
+                    // logo: latar putih, logo ditaruh di tengah sesuai rasio
+                    $white = imagecolorallocate($cv, 255, 255, 255);
+                    for ($y = $iy0; $y <= $iy1; $y++) {
+                        [$xa, $xb] = $span($ix0, $iy0, $ix1, $iy1, $ri, $y);
+                        imageline($cv, $xa, $y, $xb, $y, $white);
+                    }
+                    imagealphablending($cv, true);
+                    imagecopyresampled($cv, $src,
+                        $ix0 + (int) round($pad * $S), $iy0 + (int) round($pad * $S),
+                        0, 0,
+                        (int) round($iw * $S), (int) round($ih * $S),
+                        $sw, $sh);
+                    imagealphablending($cv, false);
+                }
+
+                // 3) perkecil 2x (anti-aliasing tepi) lalu jadikan data-URI PNG
+                $fw = (int) round($W / 2); $fh = (int) round($H / 2);
+                $out = imagecreatetruecolor($fw, $fh);
+                imagealphablending($out, false);
+                imagesavealpha($out, true);
+                imagefill($out, 0, 0, imagecolorallocatealpha($out, 216, 169, 40, 127));
+                imagecopyresampled($out, $cv, 0, 0, 0, 0, $fw, $fh, $W, $H);
+
+                ob_start();
+                imagepng($out);
+                $framed = 'data:image/png;base64,' . base64_encode(ob_get_clean());
+
+                imagedestroy($src); imagedestroy($cv); imagedestroy($out);
+            }
+        } catch (\Throwable $e) {
+            $framed = null;
+        }
+    }
 @endphp
 <!doctype html>
 <html lang="id">
@@ -128,6 +235,13 @@
             border-radius: 7pt;
             background: #ffffff;
             overflow: hidden;
+        }
+        .framed {
+            position: absolute;
+            left: {{ round($frameL, 2) }}pt;
+            top: {{ round($frameT, 2) }}pt;
+            width: {{ round($frameW, 2) }}pt;
+            height: {{ round($frameH, 2) }}pt;
         }
         .frame img {
             position: absolute;
@@ -187,7 +301,11 @@
         <img class="bg" src="{{ $bg }}" alt="">
 
         {{-- Logo anggota / instansi / foto profil, bingkai mengikuti gambar --}}
-        @if (!empty($profileImage))
+        @if (!empty($framed))
+            {{-- Bingkai + foto sudah dirender presisi jadi 1 gambar --}}
+            <img class="framed" src="{{ $framed }}" alt="">
+        @elseif (!empty($profileImage))
+            {{-- Fallback bila GD tidak tersedia --}}
             <div class="frame">
                 <img src="{{ $profileImage }}" alt="">
             </div>

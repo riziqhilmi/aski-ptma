@@ -107,18 +107,82 @@ class PublicDirectoryController extends Controller
             ])
             ->values();
 
-        $topHolders = IntellectualProperty::query()
-            ->selectRaw('rights_holder, COUNT(*) as total')
+        $holderTotals = [];
+
+        foreach (IntellectualProperty::query()
+            ->select('rights_holder')
             ->whereNotNull('rights_holder')
-            ->where('rights_holder', '!=', '')
-            ->groupBy('rights_holder')
-            ->orderByDesc('total')
-            ->limit(10)
-            ->get()
-            ->map(fn ($row) => [
-                'name' => trim((string) $row->rights_holder),
-                'total' => (int) $row->total,
-            ])
+            ->cursor() as $item) {
+            $name = preg_replace('/[\p{Z}\s\p{Cf}]+/u', ' ', trim((string) $item->rights_holder));
+            $name = trim($name ?? (string) $item->rights_holder);
+
+            if ($name === '') {
+                continue;
+            }
+
+            // Group by normalized name tokens, independent of DB collation,
+            // letter case, punctuation, or spacing differences.
+            $key = preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($name, 'UTF-8'));
+            $key = trim($key ?? '');
+
+            if ($key === null || $key === '') {
+                continue;
+            }
+
+            // Imports can contain a single adjacent-letter typo in a long word
+            // (e.g. "Muhamamdiyah"). Reuse an existing group for that variant.
+            foreach (array_keys($holderTotals) as $existingKey) {
+                if ($this->holderNamesMatch($key, $existingKey)) {
+                    $key = $existingKey;
+                    break;
+                }
+            }
+
+            $holderTotals[$key] ??= ['total' => 0, 'names' => []];
+            $holderTotals[$key]['total']++;
+            $holderTotals[$key]['names'][$name] = ($holderTotals[$key]['names'][$name] ?? 0) + 1;
+        }
+
+        $topHolders = collect($holderTotals)
+            ->filter(function (array $holder): bool {
+                foreach (array_keys($holder['names']) as $name) {
+                    $normalizedName = preg_replace(
+                        '/[^\p{L}\p{N}]+/u',
+                        '',
+                        mb_strtolower($name, 'UTF-8'),
+                    );
+
+                    if ($normalizedName === null) {
+                        continue;
+                    }
+
+                    foreach (['muhammadiyah', 'ahmaddahlan', 'ahmaddalan', 'aisyiyah'] as $keyword) {
+                        if (str_contains($normalizedName, $keyword)) {
+                            return true;
+                        }
+                    }
+                }
+
+                return false;
+            })
+            ->map(function (array $holder): array {
+                $names = $holder['names'];
+                uksort($names, function (string $left, string $right) use ($names): int {
+                    $leftNaturalCase = preg_match_all('/\p{Ll}/u', $left) ?: 0;
+                    $rightNaturalCase = preg_match_all('/\p{Ll}/u', $right) ?: 0;
+
+                    return $rightNaturalCase <=> $leftNaturalCase
+                        ?: $names[$right] <=> $names[$left]
+                        ?: strcmp($left, $right);
+                });
+
+                return [
+                    'name' => array_key_first($names),
+                    'total' => $holder['total'],
+                ];
+            })
+            ->sortByDesc('total')
+            ->take(10)
             ->values();
 
         $latestYearEntry =$byYear->last();
@@ -174,6 +238,81 @@ class PublicDirectoryController extends Controller
             ->when($sort === 'oldest', fn (Builder $query) =>$query->oldest('application_date'))
             ->when($sort === 'title', fn (Builder $query) =>$query->orderBy('title'))
             ->when(! in_array($sort, ['oldest', 'title'], true), fn (Builder $query) =>$query->latest('application_date'));
+    }
+
+    private function holderNamesMatch(string $left, string $right): bool
+    {
+        $leftWords = preg_split('/\s+/u', $left, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $rightWords = preg_split('/\s+/u', $right, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (count($leftWords) !== count($rightWords)) {
+            return false;
+        }
+
+        $differentWords = 0;
+
+        foreach ($leftWords as $index => $leftWord) {
+            $rightWord = $rightWords[$index];
+
+            if ($leftWord === $rightWord) {
+                continue;
+            }
+
+            if (++$differentWords > 1 || ! $this->holderWordsHaveMinorTypo($leftWord, $rightWord)) {
+                return false;
+            }
+        }
+
+        return $differentWords === 1;
+    }
+
+    private function holderWordsHaveMinorTypo(string $left, string $right): bool
+    {
+        $leftChars = preg_split('//u', $left, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $rightChars = preg_split('//u', $right, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (min(count($leftChars), count($rightChars)) < 10) {
+            return false;
+        }
+
+        $leftLength = count($leftChars);
+        $rightLength = count($rightChars);
+
+        if ($leftLength === $rightLength) {
+            $differences = [];
+
+            foreach ($leftChars as $index => $char) {
+                if ($char !== $rightChars[$index]) {
+                    $differences[] = $index;
+                }
+            }
+
+            return count($differences) === 2
+                && $differences[1] === $differences[0] + 1
+                && $leftChars[$differences[0]] === $rightChars[$differences[1]]
+                && $leftChars[$differences[1]] === $rightChars[$differences[0]];
+        }
+
+        if (abs($leftLength - $rightLength) !== 1) {
+            return false;
+        }
+
+        $shorter = $leftLength < $rightLength ? $leftChars : $rightChars;
+        $longer = $leftLength < $rightLength ? $rightChars : $leftChars;
+        $shortIndex = 0;
+        $skipped = false;
+
+        foreach ($longer as $char) {
+            if (($shorter[$shortIndex] ?? null) === $char) {
+                $shortIndex++;
+            } elseif ($skipped) {
+                return false;
+            } else {
+                $skipped = true;
+            }
+        }
+
+        return true;
     }
 
     public function exportIntellectualProperties(Request $request): StreamedResponse

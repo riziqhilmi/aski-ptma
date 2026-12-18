@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -11,11 +11,32 @@ const passwordForm = useForm({
     password: '',
     password_confirmation: '',
 });
+const deleteDialogOpen = ref(false);
+const deleteForm = useForm({
+    current_password: '',
+    email_confirmation: '',
+    confirmation_phrase: '',
+    reason: '',
+    acknowledge: false,
+});
 
 const updatePassword = () => {
     passwordForm.put(route('admin.accounts.password.update', props.account.id), {
         preserveScroll: true,
         onSuccess: () => passwordForm.reset(),
+    });
+};
+
+const closeDeleteDialog = () => {
+    deleteDialogOpen.value = false;
+    deleteForm.reset();
+    deleteForm.clearErrors();
+};
+
+const deleteAccount = () => {
+    deleteForm.delete(route('admin.accounts.destroy', props.account.id), {
+        preserveScroll: true,
+        onSuccess: () => closeDeleteDialog(),
     });
 };
 
@@ -209,6 +230,64 @@ const membershipStatusLabels = {
                     </div>
                 </form>
             </section>
+
+            <section class="mt-6 overflow-hidden rounded-2xl border border-red-200 bg-white shadow-sm" aria-labelledby="account-delete-heading">
+                <div class="border-b border-red-100 bg-red-50 px-5 py-4 sm:px-6">
+                    <h2 id="account-delete-heading" class="text-lg font-bold text-red-900">Hapus permanen akun Member</h2>
+                    <p class="mt-1 text-sm leading-6 text-red-800">Akun dan seluruh data relasinya akan dihapus permanen, termasuk riwayat tagihan, pembayaran, keanggotaan, dokumen, HKI, riset, dan tiket. Tindakan ini tidak dapat dibatalkan.</p>
+                </div>
+                <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <p class="max-w-2xl text-sm leading-6 text-slate-600">Tindakan ini dicatat pada audit penghapusan bersama alasan dan identitas admin. Pastikan akun yang dipilih sudah benar sebelum melanjutkan.</p>
+                    <button type="button" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-800 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700" @click="deleteDialogOpen = true">Hapus permanen</button>
+                </div>
+            </section>
+
+            <Teleport to="body">
+                <div v-if="deleteDialogOpen" class="fixed inset-0 z-[110] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-6" @keydown.esc="closeDeleteDialog">
+                    <section role="alertdialog" aria-modal="true" aria-labelledby="delete-member-title" aria-describedby="delete-member-description" class="my-auto max-h-[min(92dvh,52rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-red-100 bg-white shadow-2xl">
+                        <div class="border-b border-red-100 bg-red-50 px-5 py-4 sm:px-6">
+                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-red-700">Validasi keamanan</p>
+                            <h2 id="delete-member-title" class="mt-1 text-xl font-bold text-red-950">Konfirmasi penonaktifan akun</h2>
+                            <p id="delete-member-description" class="mt-2 text-sm leading-6 text-red-900">Akun <strong>{{ account.name }}</strong> ({{ account.email }}) dan seluruh data yang terkait akan dihapus permanen. Hanya catatan audit penghapusan yang tetap disimpan.</p>
+                        </div>
+
+                        <form class="space-y-4 p-5 sm:p-6" @submit.prevent="deleteAccount">
+                            <div>
+                                <label for="delete-admin-password" class="block text-sm font-semibold text-slate-800">Password Admin saat ini</label>
+                                <input id="delete-admin-password" v-model="deleteForm.current_password" type="password" autocomplete="current-password" required :aria-invalid="Boolean(deleteForm.errors.current_password)" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-aski-500 focus:ring-aski-500" />
+                                <p v-if="deleteForm.errors.current_password" class="mt-1 text-xs text-red-700">{{ deleteForm.errors.current_password }}</p>
+                            </div>
+                            <div>
+                                <label for="delete-member-email" class="block text-sm font-semibold text-slate-800">Ketik email Member persis</label>
+                                <input id="delete-member-email" v-model="deleteForm.email_confirmation" type="email" autocomplete="off" required :placeholder="account.email" :aria-invalid="Boolean(deleteForm.errors.email_confirmation)" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 text-sm focus:border-aski-500 focus:ring-aski-500" />
+                                <p v-if="deleteForm.errors.email_confirmation" class="mt-1 text-xs text-red-700">{{ deleteForm.errors.email_confirmation }}</p>
+                            </div>
+                            <div>
+                                <label for="delete-member-phrase" class="block text-sm font-semibold text-slate-800">Ketik frasa <span class="font-mono text-red-700">HAPUS AKUN</span></label>
+                                <input id="delete-member-phrase" v-model="deleteForm.confirmation_phrase" type="text" autocomplete="off" required :aria-invalid="Boolean(deleteForm.errors.confirmation_phrase)" class="mt-1.5 min-h-11 w-full rounded-lg border-slate-300 text-sm uppercase focus:border-aski-500 focus:ring-aski-500" />
+                                <p v-if="deleteForm.errors.confirmation_phrase" class="mt-1 text-xs text-red-700">{{ deleteForm.errors.confirmation_phrase }}</p>
+                            </div>
+                            <div>
+                                <label for="delete-member-reason" class="block text-sm font-semibold text-slate-800">Alasan penonaktifan</label>
+                                <textarea id="delete-member-reason" v-model="deleteForm.reason" rows="2" minlength="5" maxlength="250" required :aria-invalid="Boolean(deleteForm.errors.reason)" aria-describedby="delete-member-reason-help" class="mt-1.5 w-full rounded-lg border-slate-300 text-sm focus:border-aski-500 focus:ring-aski-500"></textarea>
+                                <p id="delete-member-reason-help" class="mt-1 text-xs text-slate-500">Cukup tulis singkat (minimal 5 karakter). Alasan dicatat untuk audit.</p>
+                                <p v-if="deleteForm.errors.reason" class="mt-1 text-xs text-red-700">{{ deleteForm.errors.reason }}</p>
+                            </div>
+                            <div>
+                                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-red-100 bg-red-50/70 p-3.5 text-sm leading-5 text-red-900">
+                                    <input v-model="deleteForm.acknowledge" type="checkbox" required class="mt-0.5 rounded border-red-300 text-red-700 focus:ring-red-600" />
+                                    <span>Saya memahami akun beserta data terkait akan dihapus permanen, dan tindakan ini tidak dapat dibatalkan.</span>
+                                </label>
+                                <p v-if="deleteForm.errors.acknowledge" class="mt-1 text-xs text-red-700">{{ deleteForm.errors.acknowledge }}</p>
+                            </div>
+                            <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                                <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aski-700" :disabled="deleteForm.processing" @click="closeDeleteDialog">Batal</button>
+                                <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50" :disabled="deleteForm.processing || deleteForm.current_password.length === 0 || deleteForm.email_confirmation !== account.email || deleteForm.confirmation_phrase !== 'HAPUS AKUN' || deleteForm.reason.trim().length < 5 || !deleteForm.acknowledge">{{ deleteForm.processing ? 'Menghapus…' : 'Hapus akun dan semua datanya' }}</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            </Teleport>
         </div>
     </AdminLayout>
 </template>

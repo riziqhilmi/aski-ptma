@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminMemberPasswordUpdateRequest;
+use App\Http\Requests\DeleteMemberAccountRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -137,5 +141,63 @@ class AccountController extends Controller
         ])->save();
 
         return to_route('admin.accounts.show', $user)->with('success', 'Password Member berhasil diperbarui.');
+    }
+
+    public function destroy(DeleteMemberAccountRequest $request, User $user): RedirectResponse
+    {
+        abort_unless($user->role === 'member', 404);
+
+        $user->loadMissing('memberProfile');
+        $localFiles = array_merge(
+            $user->payments()->pluck('proof_path')->all(),
+            $user->issuedMembershipDocuments()->pluck('file_path')->all(),
+            $user->uploadedDocuments()->withTrashed()->pluck('file_path')->all(),
+            $user->articles()->pluck('cover_image_path')->all(),
+        );
+        $publicFiles = array_filter([$user->memberProfile?->avatar_path]);
+        $reason = $request->validated('reason');
+        $admin = $request->user();
+
+        DB::transaction(function () use ($admin, $reason, $user): void {
+            DB::table('member_account_deletion_logs')->insert([
+                'member_id' => $user->id,
+                'member_name' => $user->name,
+                'member_email' => $user->email,
+                'admin_id' => $admin->id,
+                'reason' => $reason,
+                'deleted_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if (Schema::hasTable('notifications')) {
+                DB::table('notifications')
+                    ->where('notifiable_type', $user->getMorphClass())
+                    ->where('notifiable_id', $user->id)
+                    ->delete();
+            }
+
+            if (Schema::hasTable('password_reset_tokens')) {
+                DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            }
+
+            if (Schema::hasTable('personal_access_tokens')) {
+                DB::table('personal_access_tokens')
+                    ->where('tokenable_type', $user->getMorphClass())
+                    ->where('tokenable_id', $user->id)
+                    ->delete();
+            }
+
+            if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'user_id')) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+
+            $user->delete();
+        });
+
+        Storage::disk('local')->delete(array_values(array_unique(array_filter($localFiles))));
+        Storage::disk('public')->delete(array_values(array_unique($publicFiles)));
+
+        return to_route('admin.accounts.index')->with('success', 'Akun Member dan seluruh data relasinya berhasil dihapus permanen. Catatan audit penghapusan tetap tersimpan.');
     }
 }

@@ -98,6 +98,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
     Route::get('/accounts/{user}', [AccountController::class, 'show'])->name('accounts.show');
     Route::put('/accounts/{user}/password', [AccountController::class, 'updatePassword'])->name('accounts.password.update');
+    Route::delete('/accounts/{user}', [AccountController::class, 'destroy'])->middleware('throttle:3,1')->name('accounts.destroy');
     Route::get('/membership-applications', [AdminMembershipApplicationController::class, 'index'])->name('applications.index');
     Route::get('/membership-applications/{application}', [AdminMembershipApplicationController::class, 'show'])->name('applications.show');
     Route::put('/membership-applications/{application}', [AdminMembershipApplicationController::class, 'update'])->name('applications.update');
